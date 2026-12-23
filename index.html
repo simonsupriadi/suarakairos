@@ -851,8 +851,8 @@
         <label class="flex items-start gap-2.5 p-3 rounded-xl elevated-bg cursor-pointer">
           <input id="toggle-read-headings" type="checkbox" class="mt-0.5 rounded accent-amber-700" />
           <span class="text-xs leading-relaxed">
-            <strong class="block">Bacakan subjudul bagian</strong>
-            <span class="text-muted">Nonaktifkan agar suara mengalir langsung ke isi khotbah tanpa menyebut judul subbagian.</span>
+            <strong class="block">Bacakan poin & subjudul khotbah</strong>
+            <span class="text-muted">Aktif agar poin-poin utama khotbah ikut dibacakan (label generik seperti "Bagian 1" tetap dilewati).</span>
           </span>
         </label>
 
@@ -1181,7 +1181,9 @@ create table if not exists public.sermons (
   created_at timestamptz not null default now()
 );
 
--- 2. Aktifkan akses baca & tulis (untuk tahap awal / uji coba gereja)
+-- 2. Beri izin akses & aktifkan RLS (untuk tahap awal / uji coba gereja)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.sermons to anon, authenticated;
 alter table public.sermons enable row level security;
 drop policy if exists "Public read sermons" on public.sermons;
 create policy "Public read sermons" on public.sermons for select using (true);
@@ -1215,7 +1217,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
         focusMode: false,
         speedIdx: 2, // 1.0x
         pitch: 1.0,
-        readHeadings: false,
+        readHeadings: true,
         selectedVoiceURI: '',
         aiProvider: 'elevenlabs',
         elevenLabsKey: '',
@@ -1260,7 +1262,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
           if (typeof saved.autoScroll === 'boolean') state.autoScroll = saved.autoScroll;
           if (typeof saved.speedIdx === 'number') state.speedIdx = saved.speedIdx;
           if (typeof saved.pitch === 'number') state.pitch = saved.pitch;
-          if (typeof saved.readHeadings === 'boolean') state.readHeadings = saved.readHeadings;
+          if (typeof saved.readHeadingsV3 === 'boolean') state.readHeadings = saved.readHeadingsV3;
           if (saved.selectedVoiceURI) state.selectedVoiceURI = saved.selectedVoiceURI;
           if (saved.aiProvider) state.aiProvider = saved.aiProvider;
           if (typeof saved.elevenLabsKey === 'string') state.elevenLabsKey = saved.elevenLabsKey;
@@ -1296,7 +1298,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
             autoScroll: state.autoScroll,
             speedIdx: state.speedIdx,
             pitch: state.pitch,
-            readHeadings: state.readHeadings,
+            readHeadingsV3: state.readHeadings,
             selectedVoiceURI: state.selectedVoiceURI,
             aiProvider: state.aiProvider,
             elevenLabsKey: state.elevenLabsKey,
@@ -1405,47 +1407,71 @@ create policy "Public update sermon audio" on storage.objects for update using (
         return match ? match[0].trim() : '';
       }
 
-      // Smart paragraph & subheading parser for uploaded or pasted text
+      // Smart paragraph & sermon-point parser (never drops short bullet/numbered points)
       function parseManuscriptText(rawText) {
         const cleaned = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
         const blocks = cleaned.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
         const paragraphs = [];
         let pendingHeading = '';
 
+        function isListPoint(line) {
+          return /^([-•*–—]|\d+[.)]|[a-zA-Z][.)])\s+/.test(line);
+        }
+
+        function flushPendingAsParagraph() {
+          if (pendingHeading) {
+            paragraphs.push({ heading: '', text: pendingHeading });
+            pendingHeading = '';
+          }
+        }
+
         blocks.forEach((block) => {
           const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-          // Check if entire block is a Markdown heading or short standalone heading
+
+          // Single-line block: treat Markdown heading or short non-list line as heading,
+          // but flush any prior pendingHeading first so consecutive points are NEVER dropped.
           if (lines.length === 1) {
             const line = lines[0];
             if (/^#{1,4}\s+/.test(line)) {
+              flushPendingAsParagraph();
               pendingHeading = line.replace(/^#{1,4}\s+/, '').trim();
               return;
             }
-            if (line.length <= 70 && !/[.!?]$/.test(line) && blocks.length > 1) {
+            if (!isListPoint(line) && line.length <= 70 && !/[.!?]$/.test(line) && blocks.length > 1) {
+              flushPendingAsParagraph();
               pendingHeading = line.replace(/^\*\*|\*\*$/g, '').trim();
               return;
             }
           }
 
-          // Check if first line of a multi-line block is a heading
           let heading = pendingHeading;
           pendingHeading = '';
           let bodyLines = lines;
 
-          if (!heading && lines.length > 1 && (/^#{1,4}\s+/.test(lines[0]) || (lines[0].length <= 70 && !/[.!?]$/.test(lines[0])))) {
+          if (!heading && lines.length > 1 && !isListPoint(lines[0]) && (/^#{1,4}\s+/.test(lines[0]) || (lines[0].length <= 70 && !/[.!?]$/.test(lines[0])))) {
             heading = lines[0].replace(/^#{1,4}\s+/, '').replace(/^\*\*|\*\*$/g, '').trim();
             bodyLines = lines.slice(1);
           }
 
-          const bodyText = bodyLines.join(' ').replace(/\s+/g, ' ').trim();
+          // Clean leading bullet markers into natural punctuation for speech
+          const bodyText = bodyLines
+            .map(l => l.replace(/^[-•*–—]\s+/, ''))
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
           if (bodyText) {
             const cleanHeading = /^bagian\s+\d+$/i.test(heading) ? '' : heading;
             paragraphs.push({
               heading: cleanHeading,
               text: bodyText
             });
+          } else if (heading) {
+            paragraphs.push({ heading: '', text: heading });
           }
         });
+
+        flushPendingAsParagraph();
 
         if (paragraphs.length === 0 && cleaned) {
           paragraphs.push({ heading: '', text: cleaned.replace(/\s+/g, ' ') });
