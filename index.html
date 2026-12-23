@@ -319,6 +319,10 @@
           <div class="h-1.5 w-full rounded-full surface-card overflow-hidden">
             <div id="study-progress-bar" class="h-full accent-bg transition-all duration-300" style="width: 0%;"></div>
           </div>
+          <div id="study-stats-sub" class="flex items-center justify-between text-[10px] text-muted pt-0.5">
+            <span id="stat-bookmarks-total">0 kutipan</span>
+            <span id="stat-notes-total">0 catatan</span>
+          </div>
         </div>
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -380,10 +384,20 @@
                 <i data-lucide="share-2" class="w-3.5 h-3.5 accent-text"></i>
                 <span class="hidden sm:inline">Bagikan</span>
               </button>
+              <button id="btn-podium-mode" type="button" title="Buka Mode Mimbar / Mengajar lengkap dengan stopwatch"
+                class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-theme elevated-bg hover:opacity-85 transition">
+                <i data-lucide="mic-2" class="w-3.5 h-3.5 accent-text"></i>
+                <span class="hidden sm:inline">Mimbar</span>
+              </button>
               <button id="btn-print-handout" type="button" title="Cetak atau simpan lembar mengajar sebagai PDF"
                 class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-theme elevated-bg hover:opacity-85 transition">
                 <i data-lucide="printer" class="w-3.5 h-3.5 accent-text"></i>
                 <span class="hidden sm:inline">PDF</span>
+              </button>
+              <button id="btn-edit-lesson" type="button" title="Edit naskah materi ini"
+                class="admin-only inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-theme elevated-bg hover:opacity-85 transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5 accent-text"></i>
+                <span class="hidden sm:inline">Edit</span>
               </button>
               <button id="btn-copy-ai-script" type="button" title="Salin naskah yang sudah dirapikan untuk ditempel ke ElevenLabs atau Gemini TTS"
                 class="admin-only inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-theme elevated-bg hover:opacity-85 transition">
@@ -1132,6 +1146,57 @@
     </div>
   </div>
 
+  <!-- MODAL: Podium / Small Group Teaching Mode with Stopwatch -->
+  <div id="modal-podium" class="fixed inset-0 z-50 surface-card hidden flex-col">
+    <div class="px-4 sm:px-6 h-16 border-b border-theme flex items-center justify-between gap-3 shrink-0">
+      <div class="min-w-0">
+        <p id="podium-scripture" class="text-[11px] font-bold uppercase tracking-wider accent-text truncate"></p>
+        <h3 id="podium-title" class="font-bold text-sm sm:text-base truncate"></h3>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Built-in Preaching Stopwatch -->
+        <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl elevated-bg border border-theme">
+          <i data-lucide="clock" class="w-3.5 h-3.5 accent-text"></i>
+          <span id="podium-timer-display" class="font-mono text-xs sm:text-sm font-bold tabular-nums">00:00</span>
+          <button id="btn-podium-timer-toggle" type="button" title="Mulai / jeda stopwatch"
+            class="px-2 py-0.5 rounded-md accent-bg text-white text-[11px] font-semibold hover:opacity-90">Mulai</button>
+          <button id="btn-podium-timer-reset" type="button" title="Reset stopwatch"
+            class="p-1 rounded-md surface-card border border-theme text-muted hover:opacity-80">
+            <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+          </button>
+        </div>
+        <button id="btn-close-podium" type="button"
+          class="px-3 py-1.5 rounded-xl border border-theme elevated-bg text-xs font-semibold hover:opacity-85">Tutup</button>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-5 sm:px-10 py-8">
+      <div class="max-w-3xl mx-auto space-y-6">
+        <div id="podium-slide-meta" class="text-xs font-bold uppercase tracking-wider text-muted"></div>
+        <h4 id="podium-slide-heading" class="text-xl sm:text-3xl font-bold accent-text leading-snug"></h4>
+        <p id="podium-slide-text" class="font-serif-read text-xl sm:text-2xl leading-[1.9]"></p>
+        <div id="podium-notes-box" class="hidden rounded-2xl accent-soft-bg border border-theme p-4 space-y-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider accent-text">Catatan Pribadi Anda</p>
+          <p id="podium-notes-text" class="text-sm leading-relaxed whitespace-pre-line"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-4 sm:px-6 py-3.5 border-t border-theme elevated-bg flex items-center justify-between gap-3 shrink-0" style="padding-bottom: max(0.875rem, env(safe-area-inset-bottom));">
+      <button id="btn-podium-prev" type="button"
+        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl surface-card border border-theme text-xs sm:text-sm font-semibold hover:opacity-85">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        <span>Sebelumnya</span>
+      </button>
+      <span id="podium-slide-counter" class="text-xs font-semibold text-muted">1 / 1</span>
+      <button id="btn-podium-next" type="button"
+        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl accent-bg text-white text-xs sm:text-sm font-semibold hover:opacity-90">
+        <span>Berikutnya</span>
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast" class="fixed top-20 right-4 z-50 hidden max-w-xs px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs sm:text-sm font-medium shadow-lg">
   </div>
@@ -1295,7 +1360,7 @@
       // Opsional: Saat siap deploy ke Netlify/Vercel/Cloudflare, Anda bisa mengisi
       // Project URL & Anon Key di sini agar semua HP pemimpin jemaat langsung terhubung otomatis.
       const DEFAULT_SUPABASE_URL = 'https://yjotqaoarclgjegzdqzy.supabase.co';
-      const DEFAULT_SUPABASE_ANON_KEY = '';
+      const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_me91Y425M_0YhrVvaSmpDQ_OITqqj5s';
       const DEFAULT_ADMIN_PIN = '1234';
 
       const SUPABASE_SETUP_SQL = `-- 1. Buat tabel naskah khotbah & pengajaran
@@ -1390,6 +1455,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
       };
 
       let uploadedSourceFileName = '';
+      let editingLessonId = null;
       let availableVoices = [];
       let toastTimer = null;
 
@@ -2424,6 +2490,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
             if (audioEl.src !== custom.url) {
               audioEl.src = custom.url;
             }
+            audioEl.volume = 1.0;
             audioEl.playbackRate = SPEEDS[state.speedIdx];
             audioEl.play().then(() => {
               playback.isPlaying = true;
@@ -2457,9 +2524,20 @@ create policy "Public update sermon audio" on storage.objects for update using (
 
         const weights = getParagraphTimeWeights(lesson);
         const ratio = audioEl.currentTime / dur;
-        let idx = lesson.paragraphs.length - 1;
-        for (let i = 0; i < weights.length; i++) {
-          if (ratio < weights[i].end) { idx = i; break; }
+        const hasAnyStamp = lesson.paragraphs.some(p => typeof p.timestamp === 'number');
+        let idx = 0;
+        if (hasAnyStamp) {
+          for (let i = 0; i < lesson.paragraphs.length; i++) {
+            const st = typeof lesson.paragraphs[i].timestamp === 'number'
+              ? lesson.paragraphs[i].timestamp
+              : (weights[i] ? weights[i].start * dur : 0);
+            if (audioEl.currentTime >= st) idx = i;
+          }
+        } else {
+          idx = lesson.paragraphs.length - 1;
+          for (let i = 0; i < weights.length; i++) {
+            if (ratio < weights[i].end) { idx = i; break; }
+          }
         }
         if (playback.loopParagraph && weights[playback.activeParagraphIdx]) {
           const wCurr = weights[playback.activeParagraphIdx];
@@ -2548,6 +2626,12 @@ create policy "Public update sermon audio" on storage.objects for update using (
         const progBar = document.getElementById('study-progress-bar');
         if (progTxt) progTxt.textContent = completedAll + '/' + state.lessons.length + ' selesai';
         if (progBar) progBar.style.width = pctAll + '%';
+        const totalBm = Object.values(state.bookmarksByLesson || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+        const totalNotes = Object.values(state.notesByLesson || {}).filter(t => String(t || '').trim().length > 0).length;
+        const bmEl = document.getElementById('stat-bookmarks-total');
+        const ntEl = document.getElementById('stat-notes-total');
+        if (bmEl) bmEl.textContent = totalBm + ' kutipan';
+        if (ntEl) ntEl.textContent = totalNotes + ' catatan';
         const listEl = document.getElementById('lesson-list');
 
         if (filtered.length === 0) {
@@ -2671,6 +2755,12 @@ create policy "Public update sermon audio" on storage.objects for update using (
                     class="bookmark-btn p-1.5 rounded-lg elevated-bg transition ${isBookmarked ? 'accent-text opacity-100' : 'opacity-40 group-hover:opacity-100'}">
                     <i data-lucide="bookmark" class="w-4 h-4"></i>
                   </button>
+                  ${hasCustomAudio(lesson.id) ? `
+                    <button type="button" data-stamp-idx="${idx}" title="Kunci waktu MP3 saat ini untuk paragraf ini (Mode Pengajar)"
+                      class="admin-only stamp-time-btn px-1.5 py-0.5 rounded-md elevated-bg text-[10px] font-mono font-semibold accent-text hover:opacity-90">
+                      ${typeof p.timestamp === 'number' ? formatTime(p.timestamp) : '⏱ Sync'}
+                    </button>
+                  ` : ''}
                   <span class="playing-badge hidden inline-flex items-center gap-1.5 text-[10px] font-sans font-bold px-2 py-1 rounded-full accent-bg text-white">
                     <span class="inline-flex items-end gap-0.5 h-3">
                       <span class="eq-bar"></span>
@@ -2950,6 +3040,97 @@ create policy "Public update sermon audio" on storage.objects for update using (
         } catch (e) {}
       }
 
+      // Edit Active Lesson in-place (Mode Pengajar)
+      document.getElementById('btn-edit-lesson').addEventListener('click', () => {
+        const lesson = getActiveLesson();
+        if (!lesson) return;
+        editingLessonId = lesson.id;
+        uploadedSourceFileName = lesson.sourceFile || '';
+        document.getElementById('input-title').value = lesson.title || '';
+        document.getElementById('input-category').value = lesson.category || 'Khotbah';
+        document.getElementById('input-scripture').value = lesson.scripture || '';
+        document.getElementById('input-speaker').value = lesson.speaker || '';
+        document.getElementById('input-verse-text').value = lesson.verseText || '';
+        document.getElementById('input-body').value = (lesson.paragraphs || [])
+          .map(p => (p.heading ? '## ' + p.heading + '\n' : '') + (p.text || ''))
+          .join('\n\n');
+        document.getElementById('input-questions').value = (lesson.discussionQuestions || []).join('\n');
+        const statusEl = document.getElementById('upload-parse-status');
+        statusEl.textContent = 'Mengedit materi: ' + lesson.title;
+        statusEl.classList.remove('hidden');
+        toggleModal('modal-add', true);
+      });
+
+      // Podium / Small Group Teaching Mode + Built-in Stopwatch
+      let podiumSlideIdx = 0;
+      let podiumSec = 0;
+      let podiumTimer = null;
+
+      function renderPodiumSlide() {
+        const lesson = getActiveLesson();
+        if (!lesson) return;
+        const slides = [
+          { meta: 'AYAT POKOK', heading: lesson.scripture, text: lesson.verseText || lesson.scripture },
+          ...(lesson.paragraphs || []).map((p, i) => ({
+            meta: 'POIN ' + (i + 1) + ' DARI ' + lesson.paragraphs.length,
+            heading: p.heading || lesson.title,
+            text: p.text
+          })),
+          ...(lesson.discussionQuestions && lesson.discussionQuestions.length ? [{
+            meta: 'DISKUSI KELOMPOK KECIL',
+            heading: 'Pertanyaan Refleksi & Penerapan',
+            text: lesson.discussionQuestions.map((q, i) => (i + 1) + '. ' + q).join('\n\n')
+          }] : [])
+        ];
+        podiumSlideIdx = Math.max(0, Math.min(podiumSlideIdx, slides.length - 1));
+        const curr = slides[podiumSlideIdx];
+        document.getElementById('podium-scripture').textContent = lesson.scripture;
+        document.getElementById('podium-title').textContent = lesson.title;
+        document.getElementById('podium-slide-meta').textContent = curr.meta;
+        document.getElementById('podium-slide-heading').textContent = curr.heading;
+        document.getElementById('podium-slide-text').textContent = curr.text;
+        document.getElementById('podium-slide-counter').textContent = (podiumSlideIdx + 1) + ' / ' + slides.length;
+
+        const userNote = (state.notesByLesson[lesson.id] || '').trim();
+        const notesBox = document.getElementById('podium-notes-box');
+        if (userNote) {
+          document.getElementById('podium-notes-text').textContent = userNote;
+          notesBox.classList.remove('hidden');
+        } else {
+          notesBox.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('btn-podium-mode').addEventListener('click', () => {
+        podiumSlideIdx = 0;
+        renderPodiumSlide();
+        toggleModal('modal-podium', true);
+      });
+      document.getElementById('btn-close-podium').addEventListener('click', () => toggleModal('modal-podium', false));
+      document.getElementById('btn-podium-prev').addEventListener('click', () => { podiumSlideIdx--; renderPodiumSlide(); });
+      document.getElementById('btn-podium-next').addEventListener('click', () => { podiumSlideIdx++; renderPodiumSlide(); });
+
+      document.getElementById('btn-podium-timer-toggle').addEventListener('click', () => {
+        const btn = document.getElementById('btn-podium-timer-toggle');
+        if (podiumTimer) {
+          clearInterval(podiumTimer);
+          podiumTimer = null;
+          btn.textContent = 'Lanjut';
+        } else {
+          podiumTimer = setInterval(() => {
+            podiumSec += 1;
+            document.getElementById('podium-timer-display').textContent = formatTime(podiumSec);
+          }, 1000);
+          btn.textContent = 'Jeda';
+        }
+      });
+      document.getElementById('btn-podium-timer-reset').addEventListener('click', () => {
+        if (podiumTimer) { clearInterval(podiumTimer); podiumTimer = null; }
+        podiumSec = 0;
+        document.getElementById('podium-timer-display').textContent = '00:00';
+        document.getElementById('btn-podium-timer-toggle').textContent = 'Mulai';
+      });
+
       // Print / Save PDF Teaching Handout
       document.getElementById('btn-print-handout').addEventListener('click', () => {
         showToast('Membuka pratinjau cetak / Simpan sebagai PDF...');
@@ -2987,12 +3168,16 @@ create policy "Public update sermon audio" on storage.objects for update using (
           return;
         }
         const remSec = Math.max(0, Math.ceil((playback.sleepEndsAt - Date.now()) / 1000));
+        if (remSec > 0 && remSec <= 5 && hasCustomAudio(getActiveLesson().id)) {
+          try { audioEl.volume = Math.max(0.05, remSec / 5); } catch (e) {}
+        }
         if (remSec <= 0) {
           clearInterval(playback.sleepInterval);
           playback.sleepInterval = null;
           playback.sleepTimerMin = 0;
           playback.sleepEndsAt = 0;
           stopAllAudio(false);
+          try { audioEl.volume = 1.0; } catch (e) {}
           updateSleepTimerDisplay();
           showToast('Sleep Timer selesai — audio dihentikan perlahan.');
           return;
@@ -3263,8 +3448,22 @@ ${fullText.slice(0, 8000)}`;
         btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
       });
 
-      // Paragraph click & bookmark click
+      // Paragraph click, bookmark click & MP3 timestamp calibration click
       document.getElementById('manuscript-paragraphs').addEventListener('click', (e) => {
+        const stampBtn = e.target.closest('.stamp-time-btn');
+        if (stampBtn) {
+          e.stopPropagation();
+          const idx = Number(stampBtn.getAttribute('data-stamp-idx'));
+          const lesson = getActiveLesson();
+          if (lesson && lesson.paragraphs[idx]) {
+            lesson.paragraphs[idx].timestamp = Math.floor(audioEl.currentTime || 0);
+            saveState();
+            renderActiveLesson();
+            showToast('Waktu paragraf ' + (idx + 1) + ' dikunci di ' + formatTime(lesson.paragraphs[idx].timestamp) + '.');
+          }
+          return;
+        }
+
         const bmBtn = e.target.closest('.bookmark-btn');
         if (bmBtn) {
           e.stopPropagation();
@@ -3443,7 +3642,7 @@ ${fullText.slice(0, 8000)}`;
       document.addEventListener('keydown', (e) => {
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-        const anyModalOpen = ['modal-add', 'modal-voice', 'modal-guide', 'modal-delete', 'modal-cloud', 'modal-install', 'modal-pin', 'modal-verse-present'].some(
+        const anyModalOpen = ['modal-add', 'modal-voice', 'modal-guide', 'modal-delete', 'modal-cloud', 'modal-install', 'modal-pin', 'modal-verse-present', 'modal-podium'].some(
           id => !document.getElementById(id).classList.contains('hidden')
         );
         if (anyModalOpen) return;
@@ -3462,7 +3661,9 @@ ${fullText.slice(0, 8000)}`;
 
       // Add / Upload Manuscript Modal & Dropzone
       function openAddModal(triggerFilePicker) {
+        editingLessonId = null;
         uploadedSourceFileName = '';
+        document.getElementById('form-add-lesson').reset();
         const statusEl = document.getElementById('upload-parse-status');
         statusEl.classList.add('hidden');
         statusEl.textContent = '';
@@ -3531,6 +3732,35 @@ ${fullText.slice(0, 8000)}`;
         const words = bodyRaw.split(/\s+/).length;
         const estMin = Math.max(1, Math.round(words / 135));
         const newId = 'custom-' + Date.now();
+
+        if (editingLessonId) {
+          const existing = state.lessons.find(l => l.id === editingLessonId);
+          if (existing) {
+            existing.title = title;
+            existing.category = category;
+            existing.scripture = scripture;
+            existing.speaker = speaker;
+            existing.verseText = verseText || ('Ayat acuan utama: ' + scripture);
+            existing.paragraphs = paragraphs;
+            existing.duration = '± ' + estMin + ' menit dengar';
+            if (questionsRaw) {
+              existing.discussionQuestions = questionsRaw.split('\n').map(s => s.trim()).filter(Boolean);
+            }
+            if (fileInput.files && fileInput.files[0]) {
+              const f = fileInput.files[0];
+              playback.customAudioMap[existing.id] = { url: URL.createObjectURL(f), name: f.name };
+            }
+            stopAllAudio(true);
+            saveState();
+            editingLessonId = null;
+            e.target.reset();
+            toggleModal('modal-add', false);
+            renderLibrary();
+            renderActiveLesson();
+            showToast('Perubahan naskah berhasil disimpan!');
+            return;
+          }
+        }
 
         const newLesson = {
           id: newId,
