@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SabdaAudio — Ruang Baca & Dengar Pemimpin Jemaat</title>
+  <title>Suara Kairos — Ruang Baca & Dengar Pemimpin Jemaat</title>
   <meta name="description" content="Ruang baca-dengar naskah khotbah dan pengajaran mandiri untuk pemimpin jemaat." />
   <meta name="theme-color" content="#9a5b13" id="meta-theme-color" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="SabdaAudio" />
+  <meta name="apple-mobile-web-app-title" content="Suara Kairos" />
   <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23b56c1a'/%3E%3Cstop offset='100%25' stop-color='%23784209'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Cpath d='M132 280v-24c0-68.5 55.5-124 124-124s124 55.5 124 124v24' fill='none' stroke='%23fff8eb' stroke-width='30' stroke-linecap='round'/%3E%3Crect x='110' y='262' width='52' height='96' rx='24' fill='%23fff8eb'/%3E%3Crect x='350' y='262' width='52' height='96' rx='24' fill='%23fff8eb'/%3E%3Cpath d='M256 266c-22-14-48-18-72-14v92c24-4 50 0 72 14 22-14 48-18 72-14v-92c-24-4-50 0-72 14z' fill='none' stroke='%23fff8eb' stroke-width='20' stroke-linejoin='round'/%3E%3Cline x1='256' y1='266' x2='256' y2='358' stroke='%23fff8eb' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
   <link id="pwa-manifest-link" rel="manifest" href="" />
@@ -127,6 +127,11 @@
       display: none !important;
     }
 
+    /* Hide teacher/admin-only controls when in clean Congregation Leader mode */
+    body:not(.admin-mode) .admin-only {
+      display: none !important;
+    }
+
     /* Dropzone highlight */
     .dropzone-active {
       border-color: var(--accent) !important;
@@ -175,7 +180,7 @@
             <i data-lucide="headphones" class="w-5 h-5"></i>
           </div>
           <div class="min-w-0">
-            <h1 class="font-bold text-base sm:text-lg leading-tight truncate">SabdaAudio</h1>
+            <h1 class="font-bold text-base sm:text-lg leading-tight truncate">Suara Kairos</h1>
             <p class="text-xs text-muted truncate hidden sm:block">Ruang Baca & Dengar Pemimpin Jemaat</p>
           </div>
         </div>
@@ -211,9 +216,16 @@
           </button>
         </div>
 
+        <!-- Admin / Teacher Mode Toggle -->
+        <button id="btn-toggle-admin" type="button" title="Masuk atau keluar Mode Pengajar (PIN)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-theme elevated-bg text-xs font-medium hover:opacity-85 transition shrink-0">
+          <i id="admin-lock-icon" data-lucide="lock" class="w-3.5 h-3.5 accent-text"></i>
+          <span id="admin-mode-label" class="hidden xl:inline">Pengajar</span>
+        </button>
+
         <!-- Cloud Supabase Button -->
         <button id="btn-open-cloud" type="button" title="Pengaturan Cloud Supabase (sinkron ke semua HP)"
-          class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-theme elevated-bg text-xs font-medium hover:opacity-85 transition shrink-0">
+          class="admin-only inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-theme elevated-bg text-xs font-medium hover:opacity-85 transition shrink-0">
           <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-stone-400"></span>
           <i data-lucide="cloud" class="w-3.5 h-3.5 accent-text"></i>
           <span class="hidden xl:inline">Cloud</span>
@@ -221,14 +233,14 @@
 
         <!-- Quick Upload Manuscript Button -->
         <button id="btn-quick-upload" type="button" title="Unggah file naskah (.docx, .pdf, .txt, .md)"
-          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-theme elevated-bg text-xs sm:text-sm font-medium hover:opacity-85 transition shrink-0">
+          class="admin-only hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-theme elevated-bg text-xs sm:text-sm font-medium hover:opacity-85 transition shrink-0">
           <i data-lucide="file-up" class="w-4 h-4 accent-text"></i>
           <span class="hidden md:inline">Unggah File</span>
         </button>
 
         <!-- Add Manuscript Button -->
         <button id="btn-open-add-modal" type="button"
-          class="flex items-center gap-1.5 px-3 py-2 rounded-xl accent-bg text-white text-xs sm:text-sm font-medium hover:opacity-90 transition shadow-sm shrink-0">
+          class="admin-only flex items-center gap-1.5 px-3 py-2 rounded-xl accent-bg text-white text-xs sm:text-sm font-medium hover:opacity-90 transition shadow-sm shrink-0">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Tambah Naskah</span>
           <span class="sm:hidden">Baru</span>
@@ -277,7 +289,7 @@
 
       <!-- Library Utilities Footer -->
       <div class="p-3 border-t border-theme elevated-bg space-y-2">
-        <div class="grid grid-cols-2 gap-1.5">
+        <div class="admin-only grid grid-cols-2 gap-1.5">
           <button id="btn-export-json" type="button"
             class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-theme surface-card text-[11px] font-medium hover:opacity-85 transition">
             <i data-lucide="download" class="w-3.5 h-3.5 accent-text"></i>
@@ -296,7 +308,7 @@
           <span>Pasang di Layar Utama HP</span>
         </button>
         <button id="btn-open-guide" type="button"
-          class="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-muted hover:opacity-80 transition">
+          class="admin-only w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-muted hover:opacity-80 transition">
           <i data-lucide="sparkles" class="w-3.5 h-3.5 accent-text"></i>
           <span>Cara Hubungkan Suara ElevenLabs / Gemini</span>
         </button>
@@ -316,8 +328,13 @@
               <span id="lesson-file-badge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full elevated-bg text-muted"></span>
             </div>
             <div class="flex items-center gap-1.5">
-              <button id="btn-copy-ai-script" type="button" title="Salin naskah yang sudah dirapikan untuk ditempel ke ElevenLabs atau Gemini TTS"
+              <button id="btn-share-lesson" type="button" title="Bagikan tautan langsung materi ini ke WhatsApp"
                 class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-theme elevated-bg hover:opacity-85 transition">
+                <i data-lucide="share-2" class="w-3.5 h-3.5 accent-text"></i>
+                <span class="hidden sm:inline">Bagikan</span>
+              </button>
+              <button id="btn-copy-ai-script" type="button" title="Salin naskah yang sudah dirapikan untuk ditempel ke ElevenLabs atau Gemini TTS"
+                class="admin-only inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-theme elevated-bg hover:opacity-85 transition">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5 accent-text"></i>
                 <span class="hidden sm:inline">Salin Siap-AI</span>
               </button>
@@ -327,7 +344,7 @@
                 <span id="mark-complete-text">Tandai Selesai</span>
               </button>
               <button id="btn-delete-lesson" type="button" title="Hapus naskah kustom ini"
-                class="hidden p-1.5 rounded-full border border-theme elevated-bg text-red-600 hover:opacity-85 transition">
+                class="admin-only hidden p-1.5 rounded-full border border-theme elevated-bg text-red-600 hover:opacity-85 transition">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -370,7 +387,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               <button id="btn-generate-ai-audio" type="button"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg accent-bg text-white text-xs font-semibold hover:opacity-90 transition shadow-sm">
+                class="admin-only inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg accent-bg text-white text-xs font-semibold hover:opacity-90 transition shadow-sm">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                 <span id="btn-generate-ai-label">Buat Audio AI</span>
               </button>
@@ -380,18 +397,18 @@
                 <span>Unduh MP3</span>
               </button>
               <button id="btn-publish-cloud" type="button" title="Unggah naskah dan MP3 ini ke Supabase agar muncul di semua HP"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-600/40 bg-sky-600/10 text-sky-700 text-xs font-semibold hover:opacity-85 transition">
+                class="admin-only inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-600/40 bg-sky-600/10 text-sky-700 text-xs font-semibold hover:opacity-85 transition">
                 <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
                 <span id="btn-publish-cloud-label">Kirim ke Cloud</span>
               </button>
               <label for="upload-lesson-audio"
-                class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme surface-card text-xs font-medium hover:opacity-85 transition">
+                class="admin-only cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme surface-card text-xs font-medium hover:opacity-85 transition">
                 <i data-lucide="upload" class="w-3.5 h-3.5 accent-text"></i>
                 <span>Pasang MP3 AI</span>
               </label>
               <input id="upload-lesson-audio" type="file" accept="audio/*" class="hidden" />
               <button id="btn-clear-custom-audio" type="button"
-                class="hidden px-2.5 py-1.5 rounded-lg border border-theme surface-card text-xs text-red-600 hover:opacity-85 transition"
+                class="admin-only hidden px-2.5 py-1.5 rounded-lg border border-theme surface-card text-xs text-red-600 hover:opacity-85 transition"
                 title="Kembali ke suara AI otomatis">
                 Hapus MP3
               </button>
@@ -972,7 +989,7 @@
         <div class="flex items-center gap-3">
           <img id="pwa-icon-preview" alt="Ikon SabdaAudio" class="w-11 h-11 rounded-xl shadow-sm border border-theme" />
           <div>
-            <h3 class="font-bold text-base leading-tight">Pasang SabdaAudio di HP</h3>
+            <h3 class="font-bold text-base leading-tight">Pasang Suara Kairos di HP</h3>
             <p class="text-[11px] text-muted">Tampil layar penuh seperti aplikasi asli</p>
           </div>
         </div>
@@ -994,6 +1011,35 @@
             class="px-4 py-2 rounded-xl accent-bg text-white text-xs font-semibold hover:opacity-90">Mengerti</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Teacher / Admin PIN -->
+  <div id="modal-pin" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+    <div class="surface-card border border-theme rounded-2xl w-full max-w-sm shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-theme flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Masuk Mode Pengajar</h3>
+          <p class="text-[11px] text-muted">Masukkan PIN untuk membuka menu unggah naskah, suara AI, dan Cloud.</p>
+        </div>
+        <button id="btn-close-pin" type="button" class="p-1.5 rounded-lg elevated-bg hover:opacity-80">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-admin-pin" class="p-5 space-y-4">
+        <div>
+          <label for="input-admin-pin" class="block text-xs font-semibold mb-1">PIN Pengajar</label>
+          <input id="input-admin-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN (bawaan: 1234)"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-theme elevated-bg text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-600/40" />
+          <p id="pin-error-msg" class="hidden text-xs text-red-600 mt-1.5">PIN tidak cocok. Coba lagi.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button id="btn-cancel-pin" type="button"
+            class="px-3.5 py-2 rounded-xl border border-theme elevated-bg text-xs font-semibold hover:opacity-85">Batal</button>
+          <button type="submit"
+            class="px-4 py-2 rounded-xl accent-bg text-white text-xs font-semibold hover:opacity-90">Buka Mode Pengajar</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1159,8 +1205,9 @@
       const STORAGE_KEY = 'sabda_audio_spa_v2';
       // Opsional: Saat siap deploy ke Netlify/Vercel/Cloudflare, Anda bisa mengisi
       // Project URL & Anon Key di sini agar semua HP pemimpin jemaat langsung terhubung otomatis.
-      const DEFAULT_SUPABASE_URL = '';
+      const DEFAULT_SUPABASE_URL = 'https://yjotqaoarclgjegzdqzy.supabase.co';
       const DEFAULT_SUPABASE_ANON_KEY = '';
+      const DEFAULT_ADMIN_PIN = '1234';
 
       const SUPABASE_SETUP_SQL = `-- 1. Buat tabel naskah khotbah & pengajaran
 create table if not exists public.sermons (
@@ -1215,6 +1262,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
         fontSizeIdx: 1,
         autoScroll: true,
         focusMode: false,
+        adminMode: false,
         speedIdx: 2, // 1.0x
         pitch: 1.0,
         readHeadings: true,
@@ -1375,29 +1423,67 @@ create policy "Public update sermon audio" on storage.objects for update using (
         }, 0);
       }
 
-      // --- Bible Abbreviation Formatter for Natural AI Speech ---
+      // --- Bible Reference & Number Range Formatter for Natural Indonesian AI Speech ---
       function expandBibleAbbreviations(text) {
         const bookMap = {
-          'Kej': 'Kejadian', 'Kel': 'Keluaran', 'Ima': 'Imamat', 'Bil': 'Bilangan', 'Ul': 'Ulangan',
-          'Yos': 'Yosua', 'Hak': 'Hakim-hakim', 'Rut': 'Rut', 'Sam': 'Samuel', 'Raj': 'Raja-raja',
-          'Taw': 'Tawarikh', 'Ezr': 'Ezra', 'Neh': 'Nehemia', 'Est': 'Ester', 'Ayb': 'Ayub',
-          'Mzm': 'Mazmur', 'Ams': 'Amsal', 'Pkh': 'Pengkhotbah', 'Kid': 'Kidung Agung', 'Yes': 'Yesaya',
-          'Yer': 'Yeremia', 'Rat': 'Ratapan', 'Yeh': 'Yehezkiel', 'Dan': 'Daniel', 'Hos': 'Hosea',
-          'Mat': 'Matius', 'Mrk': 'Markus', 'Luk': 'Lukas', 'Yoh': 'Yohanes', 'Kis': 'Kisah Para Rasul',
-          'Rm': 'Roma', 'Kor': 'Korintus', 'Gal': 'Galatia', 'Ef': 'Efesus', 'Flp': 'Filipi',
-          'Kol': 'Kolose', 'Tes': 'Tesalonika', 'Tim': 'Timotius', 'Tit': 'Titus', 'Flm': 'Filemon',
-          'Ibr': 'Ibrani', 'Yak': 'Yakobus', 'Ptr': 'Petrus', 'Yud': 'Yudas', 'Why': 'Wahyu'
+          'kej': 'Kejadian', 'kel': 'Keluaran', 'im': 'Imamat', 'ima': 'Imamat', 'bil': 'Bilangan', 'ul': 'Ulangan',
+          'yos': 'Yosua', 'hak': 'Hakim-hakim', 'rut': 'Rut', 'sam': 'Samuel', 'raj': 'Raja-raja',
+          'taw': 'Tawarikh', 'ezr': 'Ezra', 'neh': 'Nehemia', 'est': 'Ester', 'ayb': 'Ayub',
+          'mzm': 'Mazmur', 'maz': 'Mazmur', 'ams': 'Amsal', 'pkh': 'Pengkhotbah', 'kid': 'Kidung Agung', 'yes': 'Yesaya',
+          'yer': 'Yeremia', 'rat': 'Ratapan', 'yeh': 'Yehezkiel', 'dan': 'Daniel', 'hos': 'Hosea',
+          'yl': 'Yoel', 'am': 'Amos', 'ob': 'Obaja', 'yun': 'Yunus', 'mi': 'Mikha', 'nah': 'Nahum',
+          'hab': 'Habakuk', 'zef': 'Zefanya', 'hag': 'Hagai', 'za': 'Zakharia', 'zak': 'Zakharia', 'mal': 'Maleakhi',
+          'mat': 'Matius', 'mrk': 'Markus', 'luk': 'Lukas', 'yoh': 'Yohanes', 'kis': 'Kisah Para Rasul',
+          'rm': 'Roma', 'rom': 'Roma', 'kor': 'Korintus', 'gal': 'Galatia', 'ef': 'Efesus', 'flp': 'Filipi',
+          'kol': 'Kolose', 'tes': 'Tesalonika', 'tim': 'Timotius', 'tit': 'Titus', 'flm': 'Filemon',
+          'ibr': 'Ibrani', 'yak': 'Yakobus', 'ptr': 'Petrus', 'pet': 'Petrus', 'yud': 'Yudas', 'why': 'Wahyu', 'wah': 'Wahyu'
         };
+        const fullBooks = [
+          'Kisah Para Rasul', 'Kidung Agung', 'Hakim-hakim', 'Raja-raja', 'Pengkhotbah',
+          'Tesalonika', 'Kejadian', 'Keluaran', 'Bilangan', 'Ulangan', 'Tawarikh', 'Yehezkiel',
+          'Zakharia', 'Maleakhi', 'Korintus', 'Timotius', 'Habakuk', 'Zefanya', 'Nehemia',
+          'Yeremia', 'Ratapan', 'Galatia', 'Filemon', 'Yakobus', 'Imamat', 'Samuel', 'Mazmur',
+          'Yesaya', 'Daniel', 'Matius', 'Markus', 'Yohanes', 'Efesus', 'Filipi', 'Kolose',
+          'Ibrani', 'Petrus', 'Yosua', 'Ester', 'Amsal', 'Hosea', 'Obaja', 'Yunus', 'Mikha',
+          'Nahum', 'Hagai', 'Lukas', 'Titus', 'Yudas', 'Wahyu', 'Ezra', 'Ayub', 'Yoel', 'Amos', 'Roma', 'Rut'
+        ];
         const numWord = { '1': 'Satu', '2': 'Dua', '3': 'Tiga' };
 
-        const pattern = /\b(?:([123])\s*)?([A-Z][a-z]{1,2})\.?\s*(\d+):(\d+)(?:\s*[-–]\s*(\d+))?\b/g;
-        return String(text || '').replace(pattern, function (match, num, abbr, ch, v1, v2) {
-          const fullBook = bookMap[abbr];
+        let out = String(text || '');
+
+        // 1. Full book names + chapter:verse(-verse)
+        const fullBookRegex = new RegExp(
+          '\\b(?:([123])\\s*)?(' + fullBooks.join('|') + ')\\.?\\s*(\\d+)\\s*:\\s*(\\d+)(?:\\s*[-–—]\\s*(\\d+))?\\b',
+          'gi'
+        );
+        out = out.replace(fullBookRegex, function (m, num, book, ch, v1, v2) {
+          const prefix = num ? numWord[num] + ' ' : '';
+          const versePart = v2 ? 'ayat ' + v1 + ' sampai ' + v2 : 'ayat ' + v1;
+          return prefix + book + ' pasal ' + ch + ' ' + versePart;
+        });
+
+        // 2. Abbreviated book names + chapter:verse(-verse)
+        const abbrRegex = /\b(?:([123])\s*)?([A-Za-z]{2,3})\.?\s*(\d+)\s*:\s*(\d+)(?:\s*[-–—]\s*(\d+))?\b/g;
+        out = out.replace(abbrRegex, function (match, num, abbr, ch, v1, v2) {
+          const fullBook = bookMap[abbr.toLowerCase()];
           if (!fullBook) return match;
           const prefix = num ? numWord[num] + ' ' : '';
           const versePart = v2 ? 'ayat ' + v1 + ' sampai ' + v2 : 'ayat ' + v1;
           return prefix + fullBook + ' pasal ' + ch + ' ' + versePart;
         });
+
+        // 3. Standalone chapter:verse(-verse) like "1:10-11" or "(3:16)" (skip clock times like "pukul 10:30")
+        out = out.replace(/(^|[\s(\[,;])(\d{1,3})\s*:\s*(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?\b/g, function (match, lead, ch, v1, v2, offset, fullStr) {
+          const before = fullStr.slice(Math.max(0, offset - 10), offset).toLowerCase();
+          if (/(pukul|jam)\s*$/.test(before)) return match;
+          const versePart = v2 ? 'ayat ' + v1 + ' sampai ' + v2 : 'ayat ' + v1;
+          return lead + 'pasal ' + ch + ' ' + versePart;
+        });
+
+        // 4. Remaining numeric ranges like "10-11" or "1–4" so TTS says "sampai", never "minus"
+        out = out.replace(/\b(\d+)\s*[-–—]\s*(\d+)\b/g, '$1 sampai $2');
+
+        return out;
       }
 
       // Detect first Bible reference from uploaded text
@@ -1647,6 +1733,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
               }
             });
 
+            applyDeepLinkIfPresent();
             renderLibrary();
             renderActiveLesson();
             updateCloudStatusUI(true, 'Status: Terhubung • ' + cloudLessons.length + ' materi cloud');
@@ -2028,6 +2115,39 @@ create policy "Public update sermon audio" on storage.objects for update using (
         return availableVoices.find(v => v.voiceURI === state.selectedVoiceURI) || null;
       }
 
+      // --- Smartphone Lock-Screen Controls (Media Session API) ---
+      function updateMediaSession(lesson, isPlaying) {
+        if (!('mediaSession' in navigator) || !lesson) return;
+        try {
+          const iconSrc = (document.getElementById('pwa-icon-preview') && document.getElementById('pwa-icon-preview').getAttribute('src')) || './icon-192.png';
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: lesson.title || 'Suara Kairos',
+            artist: lesson.speaker || 'Suara Kairos',
+            album: lesson.scripture || 'Kairos Church',
+            artwork: [
+              { src: iconSrc, sizes: '192x192', type: 'image/png' },
+              { src: iconSrc, sizes: '512x512', type: 'image/png' }
+            ]
+          });
+          navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+        } catch (e) {}
+      }
+
+      function setupMediaSessionHandlers() {
+        if (!('mediaSession' in navigator)) return;
+        const handlers = {
+          play: () => { if (!playback.isPlaying) togglePlayPause(); },
+          pause: () => { if (playback.isPlaying) togglePlayPause(); },
+          previoustrack: () => document.getElementById('btn-prev').click(),
+          nexttrack: () => document.getElementById('btn-next').click(),
+          seekbackward: () => document.getElementById('btn-prev').click(),
+          seekforward: () => document.getElementById('btn-next').click()
+        };
+        Object.keys(handlers).forEach(action => {
+          try { navigator.mediaSession.setActionHandler(action, handlers[action]); } catch (e) {}
+        });
+      }
+
       // --- Playback Engine ---
       function stopAllAudio(resetIndex) {
         playback.sessionId += 1;
@@ -2217,6 +2337,14 @@ create policy "Public update sermon audio" on storage.objects for update using (
         }
         document.body.classList.toggle('focus-mode', state.focusMode);
         document.getElementById('focus-mode-label').textContent = state.focusMode ? 'Keluar Fokus' : 'Mode Fokus';
+        document.body.classList.toggle('admin-mode', state.adminMode);
+        const adminLabel = document.getElementById('admin-mode-label');
+        const adminBtn = document.getElementById('btn-toggle-admin');
+        if (adminLabel) adminLabel.textContent = state.adminMode ? 'Mode Pengajar' : 'Pengajar';
+        if (adminBtn) {
+          adminBtn.classList.toggle('accent-soft-bg', state.adminMode);
+          adminBtn.classList.toggle('border-amber-500/60', state.adminMode);
+        }
 
         document.querySelectorAll('.theme-btn').forEach(btn => {
           const isActive = btn.getAttribute('data-theme-btn') === state.theme;
@@ -2349,9 +2477,11 @@ create policy "Public update sermon audio" on storage.objects for update using (
             ? 'Siap membuat suara manusiawi (ElevenLabs) • Saat ini memakai suara browser'
             : (state.aiProvider === 'gemini' && state.geminiKey
               ? 'Siap membuat suara manusiawi (Gemini TTS) • Saat ini memakai suara browser'
-              : 'Suara Otomatis Browser (Klik Buat Audio AI untuk suara manusiawi ElevenLabs/Gemini)');
+              : (state.adminMode ? 'Suara Otomatis Browser (Klik Buat Audio AI untuk ElevenLabs/Gemini)' : 'Suara Baca Otomatis (Bahasa Indonesia)'));
           document.getElementById('audio-source-title').textContent = activeEngineText;
-          document.getElementById('audio-source-desc').textContent = 'Ketuk paragraf mana saja untuk mulai mendengarkan, atau klik Buat Audio AI untuk menghasilkan MP3.';
+          document.getElementById('audio-source-desc').textContent = state.adminMode
+            ? 'Ketuk paragraf mana saja untuk mendengarkan, atau klik Buat Audio AI untuk menghasilkan MP3.'
+            : 'Ketuk paragraf mana saja untuk langsung mulai membaca sambil mendengarkan.';
           clearBtn.classList.add('hidden');
           downloadBtn.classList.add('hidden');
         }
@@ -2525,6 +2655,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
           document.getElementById('top-reading-progress').style.width = pct + '%';
         }
 
+        updateMediaSession(lesson, playback.isPlaying);
         if (window.lucide) window.lucide.createIcons();
       }
 
@@ -2580,6 +2711,66 @@ create policy "Public update sermon audio" on storage.objects for update using (
       // --- Event Listeners ---
       document.getElementById('btn-toggle-sidebar').addEventListener('click', () => toggleSidebar());
       sidebarBackdrop.addEventListener('click', () => toggleSidebar(false));
+
+      // Mode Pengajar (PIN) toggle
+      document.getElementById('btn-toggle-admin').addEventListener('click', () => {
+        if (state.adminMode) {
+          state.adminMode = false;
+          applyThemeAndFont();
+          renderActiveLesson();
+          showToast('Beralih ke tampilan bersih Mode Pemimpin Jemaat.');
+          return;
+        }
+        document.getElementById('input-admin-pin').value = '';
+        document.getElementById('pin-error-msg').classList.add('hidden');
+        toggleModal('modal-pin', true);
+        setTimeout(() => document.getElementById('input-admin-pin').focus(), 80);
+      });
+      document.getElementById('btn-close-pin').addEventListener('click', () => toggleModal('modal-pin', false));
+      document.getElementById('btn-cancel-pin').addEventListener('click', () => toggleModal('modal-pin', false));
+      document.getElementById('form-admin-pin').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entered = document.getElementById('input-admin-pin').value.trim();
+        if (entered === DEFAULT_ADMIN_PIN) {
+          state.adminMode = true;
+          toggleModal('modal-pin', false);
+          applyThemeAndFont();
+          renderActiveLesson();
+          showToast('Mode Pengajar aktif! Semua menu unggah & suara AI terbuka.');
+        } else {
+          document.getElementById('pin-error-msg').classList.remove('hidden');
+        }
+      });
+
+      // Share Lesson Deep Link (?materi=...)
+      document.getElementById('btn-share-lesson').addEventListener('click', async () => {
+        const lesson = getActiveLesson();
+        if (!lesson) return;
+        const base = window.location.origin && window.location.origin !== 'null'
+          ? (window.location.origin + window.location.pathname)
+          : 'https://simonsupriadi.github.io/suarakairos/';
+        const shareUrl = base + '?materi=' + encodeURIComponent(lesson.id);
+        const shareText = `Shalom! Mari belajar bersama materi "${lesson.title}" (${lesson.scripture}) di Suara Kairos:\n${shareUrl}`;
+
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: lesson.title + ' — Suara Kairos', text: shareText, url: shareUrl });
+            return;
+          } catch (e) {}
+        }
+        copyToClipboard(shareText, 'Tautan materi siap dibagikan ke WhatsApp!');
+      });
+
+      function applyDeepLinkIfPresent() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const targetId = params.get('materi');
+          if (targetId && state.lessons.some(l => l.id === targetId)) {
+            state.activeLessonId = targetId;
+            playback.activeParagraphIdx = state.progressByLesson[targetId] || 0;
+          }
+        } catch (e) {}
+      }
 
       // Focus mode
       document.getElementById('btn-focus-mode').addEventListener('click', () => {
@@ -2649,7 +2840,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
       // Export & Import Library JSON
       document.getElementById('btn-export-json').addEventListener('click', () => {
         const payload = {
-          app: 'SabdaAudio',
+          app: 'Suara Kairos',
           exportedAt: new Date().toISOString(),
           lessons: state.lessons
         };
@@ -2657,7 +2848,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'paket-materi-sabda-audio.json';
+        a.download = 'paket-materi-suara-kairos.json';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -2926,7 +3117,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
       document.addEventListener('keydown', (e) => {
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-        const anyModalOpen = ['modal-add', 'modal-voice', 'modal-guide', 'modal-delete', 'modal-cloud', 'modal-install'].some(
+        const anyModalOpen = ['modal-add', 'modal-voice', 'modal-guide', 'modal-delete', 'modal-cloud', 'modal-install', 'modal-pin'].some(
           id => !document.getElementById(id).classList.contains('hidden')
         );
         if (anyModalOpen) return;
@@ -3192,7 +3383,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
       });
 
       document.getElementById('btn-test-voice').addEventListener('click', async () => {
-        const sampleText = 'Shalom, selamat belajar firman Tuhan bersama SabdaAudio. Semoga materi ini menguatkan pelayanan Anda.';
+        const sampleText = 'Shalom, selamat belajar firman Tuhan bersama Suara Kairos. Semoga materi ini menguatkan pelayanan Anda.';
         if (state.aiProvider === 'elevenlabs' || state.aiProvider === 'gemini') {
           const btn = document.getElementById('btn-test-voice');
           btn.disabled = true;
@@ -3374,8 +3565,8 @@ create policy "Public update sermon audio" on storage.objects for update using (
           }
 
           const manifestObj = {
-            name: 'SabdaAudio — Ruang Baca & Dengar Pemimpin Jemaat',
-            short_name: 'SabdaAudio',
+            name: 'Suara Kairos — Ruang Baca & Dengar Pemimpin Jemaat',
+            short_name: 'Suara Kairos',
             description: 'Ruang baca-dengar naskah khotbah dan pengajaran mandiri untuk pemimpin jemaat.',
             start_url: window.location.href,
             display: 'standalone',
@@ -3407,7 +3598,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
             deferredInstallPrompt.prompt();
             const choice = await deferredInstallPrompt.userChoice;
             if (choice && choice.outcome === 'accepted') {
-              showToast('SabdaAudio sedang dipasang ke layar utama HP Anda.');
+              showToast('Suara Kairos sedang dipasang ke layar utama HP Anda.');
             }
             deferredInstallPrompt = null;
             return;
@@ -3420,7 +3611,9 @@ create policy "Public update sermon audio" on storage.objects for update using (
 
       // --- Init ---
       loadState();
+      applyDeepLinkIfPresent();
       setupPwaManifestAndIcons();
+      setupMediaSessionHandlers();
       applyThemeAndFont();
       document.getElementById('range-pitch').value = state.pitch;
       document.getElementById('pitch-label').textContent = state.pitch.toFixed(2);
