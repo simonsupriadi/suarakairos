@@ -160,6 +160,40 @@
       animation: pulseDot 1.4s infinite ease-in-out;
     }
 
+    .active-sentence {
+      background-color: rgba(217, 155, 67, 0.24);
+      border-radius: 4px;
+      padding: 1px 2px;
+      transition: background-color 0.2s ease;
+    }
+
+    /* Clean Print / PDF Handout Layout for Church Leaders */
+    @media print {
+      header, aside, footer, #sidebar-backdrop, .no-print,
+      #btn-mark-complete, #btn-share-lesson, #btn-copy-ai-script,
+      #btn-delete-lesson, .bookmark-btn, .playing-badge {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #111111 !important;
+      }
+      main {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .surface-card, .elevated-bg, .accent-soft-bg {
+        background: #ffffff !important;
+        border-color: #dddddd !important;
+        box-shadow: none !important;
+      }
+      #panel-reader, #panel-discussion, #panel-notes {
+        display: block !important;
+        page-break-inside: avoid;
+      }
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 999px; }
@@ -273,9 +307,22 @@
             <span id="library-count" class="text-xs px-2 py-0.5 rounded-full elevated-bg text-muted font-medium">3 materi</span>
           </div>
         </div>
+        <!-- Leader Study Progress Mini-Dashboard -->
+        <div class="rounded-xl elevated-bg border border-theme p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-semibold flex items-center gap-1.5">
+              <i data-lucide="award" class="w-3.5 h-3.5 accent-text"></i>
+              <span>Progres Belajar</span>
+            </span>
+            <span id="study-progress-text" class="font-bold accent-text">0/3 selesai</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full surface-card overflow-hidden">
+            <div id="study-progress-bar" class="h-full accent-bg transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input id="search-input" type="text" placeholder="Cari judul, kitab, atau topik..."
+          <input id="search-input" type="text" placeholder="Cari judul, kitab, atau isi khotbah..."
             class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-theme elevated-bg focus:outline-none focus:ring-2 focus:ring-amber-600/40" />
         </div>
         <div id="category-filters" class="flex flex-wrap gap-1.5">
@@ -332,6 +379,11 @@
                 class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-theme elevated-bg hover:opacity-85 transition">
                 <i data-lucide="share-2" class="w-3.5 h-3.5 accent-text"></i>
                 <span class="hidden sm:inline">Bagikan</span>
+              </button>
+              <button id="btn-print-handout" type="button" title="Cetak atau simpan lembar mengajar sebagai PDF"
+                class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-theme elevated-bg hover:opacity-85 transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5 accent-text"></i>
+                <span class="hidden sm:inline">PDF</span>
               </button>
               <button id="btn-copy-ai-script" type="button" title="Salin naskah yang sudah dirapikan untuk ditempel ke ElevenLabs atau Gemini TTS"
                 class="admin-only inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-theme elevated-bg hover:opacity-85 transition">
@@ -452,7 +504,14 @@
         <section id="panel-reader" class="surface-card border border-theme rounded-2xl p-5 sm:p-8 shadow-sm space-y-5">
           <!-- Key Verse Callout -->
           <div class="rounded-xl accent-soft-bg border border-theme p-4 sm:p-5">
-            <p class="text-xs font-bold uppercase tracking-wider accent-text mb-1.5">Ayat Pokok</p>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <p class="text-xs font-bold uppercase tracking-wider accent-text">Ayat Pokok</p>
+              <button id="btn-present-verse" type="button" title="Tampilkan ayat pokok layar penuh untuk kelompok kecil"
+                class="no-print inline-flex items-center gap-1 text-[11px] font-semibold accent-text hover:underline">
+                <i data-lucide="presentation" class="w-3.5 h-3.5"></i>
+                <span>Tampilkan Ayat</span>
+              </button>
+            </div>
             <p id="lesson-verse-text" class="font-serif-read italic text-sm sm:text-base leading-relaxed"></p>
           </div>
 
@@ -465,9 +524,16 @@
         <!-- TAB 2: Discussion & Leader Checklist -->
         <section id="panel-discussion" class="hidden space-y-5">
           <div class="surface-card border border-theme rounded-2xl p-5 sm:p-7 shadow-sm space-y-4">
-            <div class="flex items-center gap-2">
-              <i data-lucide="lightbulb" class="w-5 h-5 accent-text"></i>
-              <h3 class="text-lg font-bold">Ringkasan Poin Utama</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="lightbulb" class="w-5 h-5 accent-text"></i>
+                <h3 class="text-lg font-bold">Ringkasan Poin Utama</h3>
+              </div>
+              <button id="btn-ai-summarize" type="button"
+                class="admin-only inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg accent-soft-bg accent-text border border-amber-500/40 text-xs font-semibold hover:opacity-90 transition">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                <span id="btn-ai-summarize-label">Buat Poin & Diskusi Otomatis</span>
+              </button>
             </div>
             <ul id="key-points-list" class="space-y-2.5 text-sm sm:text-base">
               <!-- Rendered by JS -->
@@ -588,12 +654,22 @@
             class="p-2 rounded-full elevated-bg hover:opacity-80 transition">
             <i data-lucide="square" class="w-3.5 h-3.5"></i>
           </button>
+
+          <button id="btn-loop-para" type="button" title="Ulangi paragraf ini terus-menerus untuk pendalaman"
+            class="p-2 rounded-full elevated-bg hover:opacity-80 transition">
+            <i data-lucide="repeat-1" class="w-4 h-4"></i>
+          </button>
         </div>
 
-        <!-- Speed & Voice Selector -->
-        <div class="flex items-center justify-end gap-2 sm:w-1/3">
+        <!-- Speed, Sleep Timer & Voice Selector -->
+        <div class="flex items-center justify-end gap-1.5 sm:gap-2 sm:w-1/3">
+          <button id="btn-sleep-timer" type="button" title="Pengatur waktu berhenti otomatis (Sleep Timer)"
+            class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-theme elevated-bg text-xs font-medium hover:opacity-85 transition">
+            <i data-lucide="timer" class="w-3.5 h-3.5 accent-text"></i>
+            <span id="sleep-timer-label" class="hidden md:inline">Timer</span>
+          </button>
           <button id="btn-speed" type="button" title="Ubah kecepatan suara"
-            class="px-2.5 py-1.5 rounded-lg border border-theme elevated-bg text-xs font-bold hover:opacity-85 transition min-w-[52px]">
+            class="px-2.5 py-1.5 rounded-lg border border-theme elevated-bg text-xs font-bold hover:opacity-85 transition min-w-[50px]">
             1.0x
           </button>
           <button id="btn-voice-settings" type="button" title="Pilih suara AI"
@@ -1043,6 +1119,19 @@
     </div>
   </div>
 
+  <!-- MODAL: Fullscreen Meditative Verse Presenter -->
+  <div id="modal-verse-present" class="fixed inset-0 z-50 bg-stone-950/95 text-amber-50 hidden items-center justify-center p-6 sm:p-12">
+    <button id="btn-close-verse-present" type="button" aria-label="Tutup tampilan ayat"
+      class="absolute top-5 right-5 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+    <div class="max-w-3xl text-center space-y-6">
+      <p id="present-verse-ref" class="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-amber-400"></p>
+      <p id="present-verse-body" class="font-serif-read italic text-2xl sm:text-4xl leading-relaxed text-amber-50"></p>
+      <p id="present-verse-title" class="text-xs sm:text-sm text-stone-400 pt-4"></p>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast" class="fixed top-20 right-4 z-50 hidden max-w-xs px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs sm:text-sm font-medium shadow-lg">
   </div>
@@ -1199,14 +1288,14 @@
         }
       ];
 
-      const SPEEDS = [0.8, 0.9, 1.0, 1.15, 1.25, 1.5];
+      const SPEEDS = [0.8, 0.9, 0.95, 1.0, 1.15, 1.25, 1.5];
       const FONT_LABELS = ['Kecil', 'Sedang', 'Besar', 'Ekstra'];
       const CATEGORIES = ['Semua', 'Khotbah', 'Pengajaran Pemimpin', 'Bahan Kelompok Kecil'];
       const STORAGE_KEY = 'sabda_audio_spa_v2';
       // Opsional: Saat siap deploy ke Netlify/Vercel/Cloudflare, Anda bisa mengisi
       // Project URL & Anon Key di sini agar semua HP pemimpin jemaat langsung terhubung otomatis.
       const DEFAULT_SUPABASE_URL = 'https://yjotqaoarclgjegzdqzy.supabase.co';
-      const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_me91Y425M_0YhrVvaSmpDQ_OITqqj5s';
+      const DEFAULT_SUPABASE_ANON_KEY = '';
       const DEFAULT_ADMIN_PIN = '1234';
 
       const SUPABASE_SETUP_SQL = `-- 1. Buat tabel naskah khotbah & pengajaran
@@ -1263,8 +1352,8 @@ create policy "Public update sermon audio" on storage.objects for update using (
         autoScroll: true,
         focusMode: false,
         adminMode: false,
-        speedIdx: 2, // 1.0x
-        pitch: 1.0,
+        speedIdx: 2, // 0.95x (ritme lebih tenang & hangat)
+        pitch: 0.95,
         readHeadings: true,
         selectedVoiceURI: '',
         aiProvider: 'elevenlabs',
@@ -1291,6 +1380,11 @@ create policy "Public update sermon audio" on storage.objects for update using (
         isPlaying: false,
         isPaused: false,
         activeParagraphIdx: 0,
+        activeSentenceIdx: -1,
+        loopParagraph: false,
+        sleepTimerMin: 0,
+        sleepEndsAt: 0,
+        sleepInterval: null,
         sessionId: 0,
         customAudioMap: {} // lessonId -> { url, name }
       };
@@ -1413,6 +1507,30 @@ create policy "Public update sermon audio" on storage.objects for update using (
         const m = Math.floor(sec / 60);
         const s = Math.floor(sec % 60);
         return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      // Compute proportional [0..1] start/end boundaries per paragraph based on actual word counts
+      function getParagraphTimeWeights(lesson) {
+        if (!lesson || !lesson.paragraphs || lesson.paragraphs.length === 0) return [];
+        const counts = lesson.paragraphs.map(p => {
+          const txt = ((state.readHeadings && p.heading ? p.heading + ' ' : '') + (p.text || '')).trim();
+          return Math.max(8, txt ? txt.split(/\s+/).length : 8);
+        });
+        const total = counts.reduce((a, b) => a + b, 0) || 1;
+        let acc = 0;
+        return counts.map(c => {
+          const start = acc / total;
+          acc += c;
+          const end = acc / total;
+          return { start, end };
+        });
+      }
+
+      function splitIntoSentences(text) {
+        const clean = String(text || '').trim();
+        if (!clean) return [];
+        const raw = clean.match(/[^.!?]+[.!?…]+|[^.!?]+$/g);
+        return (raw || [clean]).map(s => s.trim()).filter(Boolean);
       }
 
       function countLessonWords(lesson) {
@@ -2186,8 +2304,11 @@ create policy "Public update sermon audio" on storage.objects for update using (
 
           const jumpAndPlay = () => {
             if (isFinite(audioEl.duration) && audioEl.duration > 0) {
-              const ratio = safeIdx / lesson.paragraphs.length;
-              audioEl.currentTime = ratio * audioEl.duration;
+              const weights = getParagraphTimeWeights(lesson);
+              const w = weights[safeIdx];
+              const customStamp = lesson.paragraphs[safeIdx] && typeof lesson.paragraphs[safeIdx].timestamp === 'number'
+                ? lesson.paragraphs[safeIdx].timestamp : null;
+              audioEl.currentTime = customStamp !== null ? customStamp : (w ? w.start * audioEl.duration : 0);
             }
             audioEl.play().then(() => {
               playback.isPlaying = true;
@@ -2218,50 +2339,74 @@ create policy "Public update sermon audio" on storage.objects for update using (
 
         const p = lesson.paragraphs[safeIdx];
         const hasRealHeading = p.heading && !/^bagian\s+\d+$/i.test(p.heading.trim());
-        const prefixHeading = (state.readHeadings && hasRealHeading) ? (p.heading + '. ') : '';
-        const spokenText = expandBibleAbbreviations(prefixHeading + p.text);
-        const utterance = new SpeechSynthesisUtterance(spokenText);
-        utterance.lang = 'id-ID';
-        utterance.rate = SPEEDS[state.speedIdx];
-        utterance.pitch = state.pitch;
-        const voice = getSelectedVoice();
-        if (voice) utterance.voice = voice;
+        const bodySentences = splitIntoSentences(p.text);
+        const queue = [];
+        if (state.readHeadings && hasRealHeading) {
+          queue.push({ text: p.heading, sentenceIdx: -1, pauseAfter: 380 });
+        }
+        bodySentences.forEach((sent, sIdx) => {
+          queue.push({ text: sent, sentenceIdx: sIdx, pauseAfter: 260 });
+        });
 
-        utterance.onstart = function () {
+        function speakNextChunk(chunkPos) {
           if (currentSession !== playback.sessionId) return;
-          playback.isPlaying = true;
-          playback.isPaused = false;
-          updatePlayerUI();
-          highlightActiveParagraph(true);
-        };
+          if (chunkPos >= queue.length) {
+            playback.activeSentenceIdx = -1;
+            highlightActiveSentence();
+            if (playback.loopParagraph) {
+              setTimeout(() => {
+                if (currentSession !== playback.sessionId || !playback.isPlaying) return;
+                speakParagraph(safeIdx);
+              }, 500);
+              return;
+            }
+            if (safeIdx + 1 < lesson.paragraphs.length) {
+              setTimeout(() => {
+                if (currentSession !== playback.sessionId || !playback.isPlaying) return;
+                speakParagraph(safeIdx + 1);
+              }, 480);
+            } else {
+              playback.isPlaying = false;
+              playback.isPaused = false;
+              updatePlayerUI();
+              showToast('Selesai membacakan seluruh naskah.');
+            }
+            return;
+          }
 
-        utterance.onend = function () {
-          if (currentSession !== playback.sessionId) return;
-          if (safeIdx + 1 < lesson.paragraphs.length) {
-            setTimeout(() => {
-              if (currentSession !== playback.sessionId || !playback.isPlaying) return;
-              speakParagraph(safeIdx + 1);
-            }, 420);
-          } else {
+          const item = queue[chunkPos];
+          playback.activeSentenceIdx = item.sentenceIdx;
+          highlightActiveSentence();
+
+          const utterance = new SpeechSynthesisUtterance(expandBibleAbbreviations(item.text));
+          utterance.lang = 'id-ID';
+          utterance.rate = SPEEDS[state.speedIdx];
+          utterance.pitch = state.pitch;
+          const voice = getSelectedVoice();
+          if (voice) utterance.voice = voice;
+
+          utterance.onend = function () {
+            if (currentSession !== playback.sessionId) return;
+            setTimeout(() => speakNextChunk(chunkPos + 1), item.pauseAfter);
+          };
+
+          utterance.onerror = function () {
+            if (currentSession !== playback.sessionId) return;
             playback.isPlaying = false;
             playback.isPaused = false;
+            playback.activeSentenceIdx = -1;
+            highlightActiveSentence();
             updatePlayerUI();
-            showToast('Selesai membacakan seluruh naskah.');
-          }
-        };
+          };
 
-        utterance.onerror = function () {
-          if (currentSession !== playback.sessionId) return;
-          playback.isPlaying = false;
-          playback.isPaused = false;
-          updatePlayerUI();
-        };
+          window.speechSynthesis.speak(utterance);
+        }
 
         playback.isPlaying = true;
         playback.isPaused = false;
         updatePlayerUI();
         highlightActiveParagraph(true);
-        window.speechSynthesis.speak(utterance);
+        speakNextChunk(0);
       }
 
       function togglePlayPause() {
@@ -2310,10 +2455,19 @@ create policy "Public update sermon audio" on storage.objects for update using (
         document.getElementById('player-progress-left').textContent = formatTime(audioEl.currentTime);
         document.getElementById('player-progress-right').textContent = formatTime(dur);
 
-        const idx = Math.min(
-          lesson.paragraphs.length - 1,
-          Math.floor((audioEl.currentTime / dur) * lesson.paragraphs.length)
-        );
+        const weights = getParagraphTimeWeights(lesson);
+        const ratio = audioEl.currentTime / dur;
+        let idx = lesson.paragraphs.length - 1;
+        for (let i = 0; i < weights.length; i++) {
+          if (ratio < weights[i].end) { idx = i; break; }
+        }
+        if (playback.loopParagraph && weights[playback.activeParagraphIdx]) {
+          const wCurr = weights[playback.activeParagraphIdx];
+          if (ratio >= wCurr.end - 0.002) {
+            audioEl.currentTime = wCurr.start * dur;
+            return;
+          }
+        }
         if (idx !== playback.activeParagraphIdx) {
           playback.activeParagraphIdx = idx;
           highlightActiveParagraph(true);
@@ -2375,14 +2529,25 @@ create policy "Public update sermon audio" on storage.objects for update using (
         const q = state.searchQuery.trim().toLowerCase();
         const filtered = state.lessons.filter(l => {
           const matchCat = state.selectedCategory === 'Semua' || l.category === state.selectedCategory;
+          const bodyMatch = (l.paragraphs || []).some(p =>
+            (p.text || '').toLowerCase().includes(q) || (p.heading || '').toLowerCase().includes(q)
+          );
           const matchQ = !q ||
             l.title.toLowerCase().includes(q) ||
             l.scripture.toLowerCase().includes(q) ||
-            (l.subtitle || '').toLowerCase().includes(q);
+            (l.subtitle || '').toLowerCase().includes(q) ||
+            bodyMatch;
           return matchCat && matchQ;
         });
 
         document.getElementById('library-count').textContent = filtered.length + ' materi';
+        const totalAll = Math.max(1, state.lessons.length);
+        const completedAll = state.lessons.filter(l => state.completedIds[l.id]).length;
+        const pctAll = Math.round((completedAll / totalAll) * 100);
+        const progTxt = document.getElementById('study-progress-text');
+        const progBar = document.getElementById('study-progress-bar');
+        if (progTxt) progTxt.textContent = completedAll + '/' + state.lessons.length + ' selesai';
+        if (progBar) progBar.style.width = pctAll + '%';
         const listEl = document.getElementById('lesson-list');
 
         if (filtered.length === 0) {
@@ -2497,7 +2662,9 @@ create policy "Public update sermon audio" on storage.objects for update using (
               <div class="flex items-start justify-between gap-3">
                 <div class="space-y-1.5 flex-1">
                   ${p.heading ? `<h4 class="font-sans text-xs sm:text-sm font-bold uppercase tracking-wide accent-text">${escapeHtml(p.heading)}</h4>` : ''}
-                  <p>${escapeHtml(p.text)}</p>
+                  <p>${splitIntoSentences(p.text).map((sent, sIdx) =>
+                    `<span class="sentence-span" data-sent-idx="${sIdx}">${escapeHtml(sent)}</span>`
+                  ).join(' ')}</p>
                 </div>
                 <div class="flex flex-col items-end gap-1.5 shrink-0 pt-0.5">
                   <button type="button" data-bookmark-idx="${idx}" title="Tandai paragraf ini ke catatan"
@@ -2612,6 +2779,17 @@ create policy "Public update sermon audio" on storage.objects for update using (
             el.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
         });
+      }
+
+      function highlightActiveSentence() {
+        document.querySelectorAll('#manuscript-paragraphs .sentence-span.active-sentence').forEach(el => {
+          el.classList.remove('active-sentence');
+        });
+        if (!playback.isPlaying || playback.activeSentenceIdx < 0) return;
+        const activeBlock = document.querySelector(`#manuscript-paragraphs .paragraph-block[data-para-idx="${playback.activeParagraphIdx}"]`);
+        if (!activeBlock) return;
+        const sentEl = activeBlock.querySelector(`.sentence-span[data-sent-idx="${playback.activeSentenceIdx}"]`);
+        if (sentEl) sentEl.classList.add('active-sentence');
       }
 
       function updatePlayerUI() {
@@ -2771,6 +2949,154 @@ create policy "Public update sermon audio" on storage.objects for update using (
           }
         } catch (e) {}
       }
+
+      // Print / Save PDF Teaching Handout
+      document.getElementById('btn-print-handout').addEventListener('click', () => {
+        showToast('Membuka pratinjau cetak / Simpan sebagai PDF...');
+        setTimeout(() => window.print(), 180);
+      });
+
+      // Fullscreen Meditative Verse Presenter
+      document.getElementById('btn-present-verse').addEventListener('click', () => {
+        const lesson = getActiveLesson();
+        if (!lesson) return;
+        document.getElementById('present-verse-ref').textContent = lesson.scripture || 'Ayat Pokok';
+        document.getElementById('present-verse-body').textContent = lesson.verseText || lesson.scripture;
+        document.getElementById('present-verse-title').textContent = lesson.title + ' • Suara Kairos';
+        toggleModal('modal-verse-present', true);
+      });
+      document.getElementById('btn-close-verse-present').addEventListener('click', () => toggleModal('modal-verse-present', false));
+
+      // Loop Current Paragraph toggle
+      document.getElementById('btn-loop-para').addEventListener('click', () => {
+        playback.loopParagraph = !playback.loopParagraph;
+        const btn = document.getElementById('btn-loop-para');
+        btn.classList.toggle('accent-bg', playback.loopParagraph);
+        btn.classList.toggle('text-white', playback.loopParagraph);
+        showToast(playback.loopParagraph ? 'Mode ulang paragraf aktif.' : 'Mode ulang paragraf dimatikan.');
+      });
+
+      // Sleep Timer (Off -> 5 -> 10 -> 15 -> 30 mnt)
+      const SLEEP_STEPS = [0, 5, 10, 15, 30];
+      function updateSleepTimerDisplay() {
+        const label = document.getElementById('sleep-timer-label');
+        const btn = document.getElementById('btn-sleep-timer');
+        if (!playback.sleepTimerMin || !playback.sleepEndsAt) {
+          if (label) label.textContent = 'Timer';
+          if (btn) btn.classList.remove('accent-soft-bg', 'border-amber-500/60');
+          return;
+        }
+        const remSec = Math.max(0, Math.ceil((playback.sleepEndsAt - Date.now()) / 1000));
+        if (remSec <= 0) {
+          clearInterval(playback.sleepInterval);
+          playback.sleepInterval = null;
+          playback.sleepTimerMin = 0;
+          playback.sleepEndsAt = 0;
+          stopAllAudio(false);
+          updateSleepTimerDisplay();
+          showToast('Sleep Timer selesai — audio dihentikan perlahan.');
+          return;
+        }
+        const m = Math.floor(remSec / 60);
+        const sRem = remSec % 60;
+        if (label) label.textContent = m + ':' + String(sRem).padStart(2, '0');
+        if (btn) btn.classList.add('accent-soft-bg', 'border-amber-500/60');
+      }
+
+      document.getElementById('btn-sleep-timer').addEventListener('click', () => {
+        const idx = SLEEP_STEPS.indexOf(playback.sleepTimerMin);
+        const nextMin = SLEEP_STEPS[(idx + 1) % SLEEP_STEPS.length];
+        if (playback.sleepInterval) {
+          clearInterval(playback.sleepInterval);
+          playback.sleepInterval = null;
+        }
+        playback.sleepTimerMin = nextMin;
+        if (nextMin > 0) {
+          playback.sleepEndsAt = Date.now() + nextMin * 60 * 1000;
+          playback.sleepInterval = setInterval(updateSleepTimerDisplay, 1000);
+          updateSleepTimerDisplay();
+          showToast('Sleep Timer diatur: berhenti otomatis dalam ' + nextMin + ' menit.');
+        } else {
+          playback.sleepEndsAt = 0;
+          updateSleepTimerDisplay();
+          showToast('Sleep Timer dimatikan.');
+        }
+      });
+
+      // AI Auto-Generate Key Points & Discussion Questions (Gemini API + smart offline fallback)
+      document.getElementById('btn-ai-summarize').addEventListener('click', async () => {
+        const lesson = getActiveLesson();
+        if (!lesson) return;
+        const btn = document.getElementById('btn-ai-summarize');
+        const label = document.getElementById('btn-ai-summarize-label');
+        btn.disabled = true;
+        label.textContent = 'Menganalisis naskah...';
+
+        try {
+          const fullText = lesson.paragraphs.map(p => (p.heading ? p.heading + ': ' : '') + p.text).join('\n\n');
+          const key = (state.geminiKey || '').trim();
+
+          if (key) {
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(key);
+            const prompt = `Anda adalah asisten pengajar gereja. Dari naskah khotbah berikut, buatlah dalam Bahasa Indonesia yang hangat dan aplikatif:
+1. 3 sampai 4 "keyPoints" (ringkasan poin utama, masing-masing 1 kalimat padat)
+2. 3 "discussionQuestions" (pertanyaan diskusi kelompok kecil yang reflektif dan praktis)
+Kembalikan HANYA JSON valid dengan format {"keyPoints":[...],"discussionQuestions":[...]}.
+
+Naskah:
+${fullText.slice(0, 8000)}`;
+
+            const resp = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: 'application/json' }
+              })
+            });
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const data = await resp.json();
+            const rawText = data && data.candidates && data.candidates[0] &&
+              data.candidates[0].content && data.candidates[0].content.parts &&
+              data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+            const parsed = JSON.parse(rawText || '{}');
+            if (Array.isArray(parsed.keyPoints) && parsed.keyPoints.length > 0) {
+              lesson.keyPoints = parsed.keyPoints;
+            }
+            if (Array.isArray(parsed.discussionQuestions) && parsed.discussionQuestions.length > 0) {
+              lesson.discussionQuestions = parsed.discussionQuestions;
+            }
+            saveState();
+            renderActiveLesson();
+            showToast('Poin utama & pertanyaan diskusi berhasil dibuat dengan Gemini AI!');
+          } else {
+            // Smart offline extractor fallback (no API key needed)
+            const extractedPoints = lesson.paragraphs
+              .slice(0, 4)
+              .map(p => {
+                const firstSent = splitIntoSentences(p.text)[0] || p.text;
+                return p.heading && !/^bagian\s+\d+$/i.test(p.heading)
+                  ? p.heading + ' — ' + firstSent
+                  : firstSent;
+              })
+              .filter(Boolean);
+            lesson.keyPoints = extractedPoints.length ? extractedPoints : lesson.keyPoints;
+            lesson.discussionQuestions = [
+              'Bagian mana dari pengajaran "' + lesson.title + '" yang paling meneguhkan atau menantang Anda minggu ini?',
+              'Berdasarkan ' + lesson.scripture + ', sikap hati apa yang perlu kita latih bersama di kelompok kecil?',
+              'Satu langkah ketaatan sederhana apa yang bisa Anda praktikkan dalam 7 hari ke depan?'
+            ];
+            saveState();
+            renderActiveLesson();
+            showToast('Poin & diskusi diringkas otomatis (isi Gemini API Key di menu Suara untuk analisis AI lebih dalam).');
+          }
+        } catch (err) {
+          showToast('Gagal menganalisis dengan AI: ' + (err.message || 'coba lagi'));
+        } finally {
+          btn.disabled = false;
+          label.textContent = 'Buat Poin & Diskusi Otomatis';
+        }
+      });
 
       // Focus mode
       document.getElementById('btn-focus-mode').addEventListener('click', () => {
@@ -3117,7 +3443,7 @@ create policy "Public update sermon audio" on storage.objects for update using (
       document.addEventListener('keydown', (e) => {
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-        const anyModalOpen = ['modal-add', 'modal-voice', 'modal-guide', 'modal-delete', 'modal-cloud', 'modal-install', 'modal-pin'].some(
+        const anyModalOpen = ['modal-add', 'modal-voice', 'modal-guide', 'modal-delete', 'modal-cloud', 'modal-install', 'modal-pin', 'modal-verse-present'].some(
           id => !document.getElementById(id).classList.contains('hidden')
         );
         if (anyModalOpen) return;
