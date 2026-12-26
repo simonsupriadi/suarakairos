@@ -457,6 +457,11 @@
                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                 <span id="btn-generate-ai-label">Buat Audio AI</span>
               </button>
+              <button id="btn-generate-and-publish" type="button" title="Buat audio MP3 AI penuh lalu langsung unggah ke Cloud Supabase untuk semua HP"
+                class="admin-only inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-600/40 accent-soft-bg accent-text text-xs font-semibold hover:opacity-90 transition">
+                <i data-lucide="rocket" class="w-3.5 h-3.5"></i>
+                <span id="btn-gen-pub-label">Buat MP3 & Terbitkan</span>
+              </button>
               <button id="btn-download-mp3" type="button"
                 class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-600/40 bg-emerald-600/10 text-emerald-700 text-xs font-semibold hover:opacity-85 transition">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -787,6 +792,14 @@
           <p class="text-[11px] text-muted mt-1">Jika dikosongkan, naskah otomatis dibacakan memakai suara AI Bahasa Indonesia bawaan browser.</p>
         </div>
 
+        <label class="flex items-start gap-2.5 p-3 rounded-xl accent-soft-bg border border-theme cursor-pointer">
+          <input id="input-auto-gen-publish" type="checkbox" class="mt-0.5 rounded accent-amber-700" />
+          <span class="text-xs leading-relaxed">
+            <strong class="block accent-text">Langsung buat MP3 AI & terbitkan ke Cloud setelah disimpan</strong>
+            <span class="text-muted">Memakai mesin suara AI (Gemini TTS / ElevenLabs) yang aktif agar semua HP langsung mendapat narator yang sama.</span>
+          </span>
+        </label>
+
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-theme">
           <button id="btn-cancel-add" type="button"
             class="px-4 py-2 rounded-xl border border-theme elevated-bg text-sm font-medium hover:opacity-80">Batal</button>
@@ -1077,7 +1090,7 @@
     <div class="surface-card border border-theme rounded-2xl w-full max-w-md shadow-xl overflow-hidden">
       <div class="px-5 py-4 border-b border-theme flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <img id="pwa-icon-preview" alt="Ikon SabdaAudio" class="w-11 h-11 rounded-xl shadow-sm border border-theme" />
+          <img id="pwa-icon-preview" alt="Ikon Suara Kairos" class="w-11 h-11 rounded-xl shadow-sm border border-theme" />
           <div>
             <h3 class="font-bold text-base leading-tight">Pasang Suara Kairos di HP</h3>
             <p class="text-[11px] text-muted">Tampil layar penuh seperti aplikasi asli</p>
@@ -2094,101 +2107,187 @@ create policy "Public update sermon audio" on storage.objects for update using (
         }
       }
 
-      async function synthesizeWithElevenLabs(text) {
+      // Split long sermons into clean paragraph/sentence chunks so neural TTS never truncates
+      function splitTextIntoTtsChunks(rawText, maxChars) {
+        const clean = String(rawText || '').trim();
+        if (!clean) return [];
+        if (clean.length <= maxChars) return [clean];
+
+        const paras = clean.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+        const chunks = [];
+        let current = '';
+
+        function pushText(piece) {
+          if (!piece) return;
+          if (piece.length > maxChars) {
+            const sents = splitIntoSentences(piece);
+            sents.forEach(s => {
+              if (!current) {
+                current = s;
+              } else if ((current.length + 1 + s.length) <= maxChars) {
+                current += ' ' + s;
+              } else {
+                chunks.push(current.trim());
+                current = s;
+              }
+            });
+            return;
+          }
+          if (!current) {
+            current = piece;
+          } else if ((current.length + 2 + piece.length) <= maxChars) {
+            current += '\n\n' + piece;
+          } else {
+            chunks.push(current.trim());
+            current = piece;
+          }
+        }
+
+        paras.forEach(pushText);
+        if (current.trim()) chunks.push(current.trim());
+        return chunks;
+      }
+
+      function concatUint8Arrays(arrays) {
+        const total = arrays.reduce((sum, arr) => sum + arr.length, 0);
+        const out = new Uint8Array(total);
+        let offset = 0;
+        arrays.forEach(arr => {
+          out.set(arr, offset);
+          offset += arr.length;
+        });
+        return out;
+      }
+
+      async function synthesizeWithElevenLabs(text, onProgress) {
         const apiKey = state.elevenLabsKey.trim();
         if (!apiKey) throw new Error('Masukkan ElevenLabs API Key terlebih dahulu di menu Suara.');
         const voiceId = (state.elevenLabsCustomVoice || '').trim() || state.elevenLabsVoice || 'JBFqnCBsd6RMkjVDRZzb';
         const modelId = state.elevenLabsModel || 'eleven_multilingual_v2';
         const url = 'https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(voiceId) + '?output_format=mp3_44100_128';
 
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'xi-api-key': apiKey,
-            'Content-Type': 'application/json',
-            'Accept': 'audio/mpeg'
-          },
-          body: JSON.stringify({
-            text: text,
+        const chunks = splitTextIntoTtsChunks(text, 2800);
+        const mp3Buffers = [];
+
+        for (let i = 0; i < chunks.length; i++) {
+          if (typeof onProgress === 'function') onProgress(i + 1, chunks.length);
+          const payload = {
+            text: chunks[i],
             model_id: modelId,
             voice_settings: {
               stability: state.elevenLabsStability,
               similarity_boost: 0.75
             }
-          })
-        });
+          };
+          if (i > 0) payload.previous_text = chunks[i - 1].slice(-300);
+          if (i + 1 < chunks.length) payload.next_text = chunks[i + 1].slice(0, 300);
 
-        if (!resp.ok) {
-          let detail = 'HTTP ' + resp.status;
-          try {
-            const errJson = await resp.json();
-            detail = (errJson.detail && (errJson.detail.message || errJson.detail)) || detail;
-          } catch (e) {}
-          throw new Error('ElevenLabs gagal: ' + detail);
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'xi-api-key': apiKey,
+              'Content-Type': 'application/json',
+              'Accept': 'audio/mpeg'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (!resp.ok) {
+            let detail = 'HTTP ' + resp.status;
+            try {
+              const errJson = await resp.json();
+              detail = (errJson.detail && (errJson.detail.message || errJson.detail)) || detail;
+            } catch (e) {}
+            throw new Error('ElevenLabs gagal (bagian ' + (i + 1) + '/' + chunks.length + '): ' + detail);
+          }
+          mp3Buffers.push(await resp.arrayBuffer());
         }
-        const blob = await resp.blob();
+
+        const blob = new Blob(mp3Buffers, { type: 'audio/mpeg' });
         return { blob: blob, ext: 'mp3', providerLabel: 'ElevenLabs AI' };
       }
 
-      async function synthesizeWithGeminiTTS(text) {
+      async function synthesizeWithGeminiTTS(text, onProgress) {
         const apiKey = state.geminiKey.trim();
         if (!apiKey) throw new Error('Masukkan Gemini API Key terlebih dahulu di menu Suara.');
         const model = state.geminiModel || 'gemini-2.5-flash-preview-tts';
         const voiceName = state.geminiVoice || 'Charon';
         const stylePrompt = (state.geminiStyle || '').trim();
-        const fullPrompt = stylePrompt ? (stylePrompt + '\n\n' + text) : text;
         const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
 
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: fullPrompt }] }],
-            generationConfig: {
-              responseModalities: ['AUDIO'],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName: voiceName }
+        const chunks = splitTextIntoTtsChunks(text, 1800);
+        const pcmSegments = [];
+        const mp3Segments = [];
+        let detectedSampleRate = 24000;
+        let allMp3 = true;
+
+        for (let i = 0; i < chunks.length; i++) {
+          if (typeof onProgress === 'function') onProgress(i + 1, chunks.length);
+          const fullPrompt = stylePrompt ? (stylePrompt + '\n\n' + chunks[i]) : chunks[i];
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: fullPrompt }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: voiceName }
+                  }
                 }
               }
+            })
+          });
+
+          if (!resp.ok) {
+            let detail = 'HTTP ' + resp.status;
+            try {
+              const errJson = await resp.json();
+              detail = (errJson.error && errJson.error.message) || detail;
+            } catch (e) {}
+            throw new Error('Gemini TTS gagal (bagian ' + (i + 1) + '/' + chunks.length + '): ' + detail);
+          }
+
+          const data = await resp.json();
+          const part = data && data.candidates && data.candidates[0] &&
+            data.candidates[0].content && data.candidates[0].content.parts &&
+            data.candidates[0].content.parts.find(pt => pt.inlineData && pt.inlineData.data);
+
+          if (!part) {
+            throw new Error('Gemini TTS tidak mengembalikan data audio pada bagian ' + (i + 1) + '. Periksa model atau kuota API key Anda.');
+          }
+
+          const mime = (part.inlineData.mimeType || 'audio/L16;rate=24000').toLowerCase();
+          const bytes = base64ToUint8Array(part.inlineData.data);
+
+          if (mime.includes('mpeg') || mime.includes('mp3')) {
+            mp3Segments.push(bytes);
+          } else {
+            allMp3 = false;
+            const rateMatch = mime.match(/rate=(\d+)/);
+            if (rateMatch) detectedSampleRate = Number(rateMatch[1]);
+            pcmSegments.push(bytes);
+            if (i + 1 < chunks.length) {
+              // Add ~450ms natural pause between stitched sermon chunks (16-bit mono PCM)
+              pcmSegments.push(new Uint8Array(Math.floor(detectedSampleRate * 0.45) * 2));
             }
-          })
-        });
-
-        if (!resp.ok) {
-          let detail = 'HTTP ' + resp.status;
-          try {
-            const errJson = await resp.json();
-            detail = (errJson.error && errJson.error.message) || detail;
-          } catch (e) {}
-          throw new Error('Gemini TTS gagal: ' + detail);
+          }
         }
 
-        const data = await resp.json();
-        const part = data && data.candidates && data.candidates[0] &&
-          data.candidates[0].content && data.candidates[0].content.parts &&
-          data.candidates[0].content.parts.find(pt => pt.inlineData && pt.inlineData.data);
-
-        if (!part) {
-          throw new Error('Gemini TTS tidak mengembalikan data audio. Periksa model atau kuota API key Anda.');
+        if (allMp3 && mp3Segments.length > 0) {
+          return { blob: new Blob(mp3Segments, { type: 'audio/mpeg' }), ext: 'mp3', providerLabel: 'Gemini TTS (' + voiceName + ')' };
         }
-
-        const mime = (part.inlineData.mimeType || 'audio/L16;rate=24000').toLowerCase();
-        const bytes = base64ToUint8Array(part.inlineData.data);
-
-        if (mime.includes('mpeg') || mime.includes('mp3')) {
-          return { blob: new Blob([bytes], { type: 'audio/mpeg' }), ext: 'mp3', providerLabel: 'Gemini TTS (' + voiceName + ')' };
-        }
-        const rateMatch = mime.match(/rate=(\d+)/);
-        const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
-        const encoded = pcm16ToMp3Blob(bytes, sampleRate);
+        const mergedPcm = concatUint8Arrays(pcmSegments);
+        const encoded = pcm16ToMp3Blob(mergedPcm, detectedSampleRate);
         return { blob: encoded.blob, ext: encoded.ext, providerLabel: 'Gemini TTS (' + voiceName + ')' };
       }
 
-      async function generateAiAudioForActiveLesson() {
-        if (isGeneratingAudio) return;
+      async function generateAiAudioForActiveLesson(options) {
+        const autoPublish = Boolean(options && options.autoPublish);
+        if (isGeneratingAudio) return false;
         const lesson = getActiveLesson();
-        if (!lesson) return;
+        if (!lesson) return false;
 
         // Determine provider; if set to browser, pick whichever has a key or open settings modal
         let provider = state.aiProvider;
@@ -2196,10 +2295,10 @@ create policy "Public update sermon audio" on storage.objects for update using (
           if (state.elevenLabsKey.trim()) provider = 'elevenlabs';
           else if (state.geminiKey.trim()) provider = 'gemini';
           else {
-            setProviderTab('elevenlabs');
+            setProviderTab('gemini');
             toggleModal('modal-voice', true);
-            showToast('Masukkan API key ElevenLabs atau Gemini TTS untuk membuat audio manusiawi.');
-            return;
+            showToast('Masukkan API key Gemini TTS atau ElevenLabs untuk membuat suara narator tetap.');
+            return false;
           }
         }
 
@@ -2207,27 +2306,42 @@ create policy "Public update sermon audio" on storage.objects for update using (
           setProviderTab('elevenlabs');
           toggleModal('modal-voice', true);
           showToast('Masukkan ElevenLabs API Key Anda terlebih dahulu.');
-          return;
+          return false;
         }
         if (provider === 'gemini' && !state.geminiKey.trim()) {
           setProviderTab('gemini');
           toggleModal('modal-voice', true);
           showToast('Masukkan Gemini API Key Anda terlebih dahulu.');
-          return;
+          return false;
         }
 
         isGeneratingAudio = true;
         const genBtn = document.getElementById('btn-generate-ai-audio');
         const genLabel = document.getElementById('btn-generate-ai-label');
+        const genPubBtn = document.getElementById('btn-generate-and-publish');
+        const genPubLabel = document.getElementById('btn-gen-pub-label');
         genBtn.disabled = true;
         genBtn.classList.add('opacity-70');
-        genLabel.textContent = provider === 'elevenlabs' ? 'Membuat ElevenLabs...' : 'Membuat Gemini TTS...';
+        if (genPubBtn) {
+          genPubBtn.disabled = true;
+          genPubBtn.classList.add('opacity-70');
+        }
+        const providerShort = provider === 'elevenlabs' ? 'ElevenLabs' : 'Gemini TTS';
+        genLabel.textContent = 'Membuat ' + providerShort + '...';
+        if (autoPublish && genPubLabel) genPubLabel.textContent = 'Memproses Audio...';
 
+        const onProgress = (step, total) => {
+          const progText = total > 1 ? ('Audio ' + step + '/' + total + '...') : ('Membuat ' + providerShort + '...');
+          genLabel.textContent = progText;
+          if (autoPublish && genPubLabel) genPubLabel.textContent = progText;
+        };
+
+        let succeeded = false;
         try {
           const scriptText = buildSpokenScriptForLesson(lesson);
           const result = provider === 'elevenlabs'
-            ? await synthesizeWithElevenLabs(scriptText)
-            : await synthesizeWithGeminiTTS(scriptText);
+            ? await synthesizeWithElevenLabs(scriptText, onProgress)
+            : await synthesizeWithGeminiTTS(scriptText, onProgress);
 
           stopAllAudio(true);
           if (playback.customAudioMap[lesson.id] && playback.customAudioMap[lesson.id].url) {
@@ -2245,7 +2359,15 @@ create policy "Public update sermon audio" on storage.objects for update using (
           audioEl.src = objUrl;
           renderLibrary();
           renderActiveLesson();
-          showToast('Audio ' + result.providerLabel + ' siap! Klik Putar atau Unduh MP3.');
+          succeeded = true;
+
+          if (autoPublish) {
+            if (genPubLabel) genPubLabel.textContent = 'Mengunggah ke Cloud...';
+            showToast('MP3 selesai dibuat! Sedang mengirim ke Cloud Supabase...');
+            await publishActiveLessonToCloud();
+          } else {
+            showToast('Audio ' + result.providerLabel + ' siap! Klik Putar, Unduh MP3, atau Kirim ke Cloud.');
+          }
         } catch (err) {
           showToast(err.message || 'Gagal membuat audio AI.');
         } finally {
@@ -2253,10 +2375,33 @@ create policy "Public update sermon audio" on storage.objects for update using (
           genBtn.disabled = false;
           genBtn.classList.remove('opacity-70');
           genLabel.textContent = 'Buat Audio AI';
+          if (genPubBtn) {
+            genPubBtn.disabled = false;
+            genPubBtn.classList.remove('opacity-70');
+          }
+          if (genPubLabel) genPubLabel.textContent = 'Buat MP3 & Terbitkan';
         }
+        return succeeded;
       }
 
-      // --- Speech Synthesis Voice Management ---
+      // --- Speech Synthesis Voice Management (Smart Natural Indonesian Priority) ---
+      function scoreIndonesianVoice(v) {
+        const lang = (v.lang || '').toLowerCase();
+        const name = (v.name || '').toLowerCase();
+        if (!lang.startsWith('id') && !name.includes('indonesia') && !name.includes('damayanti') && !name.includes('ardi') && !name.includes('gadis')) {
+          return 0;
+        }
+        let score = 50;
+        if (lang === 'id-id' || lang === 'id_id') score += 10;
+        if (name.includes('natural') || name.includes('neural')) score += 45;
+        if (name.includes('ardi') || name.includes('gadis')) score += 20;
+        if (name.includes('online')) score += 15;
+        if (name.includes('google')) score += 25;
+        if (name.includes('damayanti') || name.includes('siri')) score += 18;
+        if (v.localService === false) score += 8;
+        return score;
+      }
+
       function loadVoices() {
         if (!('speechSynthesis' in window)) return;
         const voices = window.speechSynthesis.getVoices() || [];
@@ -2274,22 +2419,23 @@ create policy "Public update sermon audio" on storage.objects for update using (
         }
 
         const sorted = [...voices].sort((a, b) => {
-          const aId = a.lang.toLowerCase().startsWith('id') ? 0 : 1;
-          const bId = b.lang.toLowerCase().startsWith('id') ? 0 : 1;
-          if (aId !== bId) return aId - bId;
+          const diff = scoreIndonesianVoice(b) - scoreIndonesianVoice(a);
+          if (diff !== 0) return diff;
           return a.name.localeCompare(b.name);
         });
 
         sorted.forEach(v => {
           const opt = document.createElement('option');
           opt.value = v.voiceURI;
-          const isId = v.lang.toLowerCase().startsWith('id');
-          opt.textContent = (isId ? '★ ' : '') + v.name + ' (' + v.lang + ')';
+          const sc = scoreIndonesianVoice(v);
+          const tag = sc >= 100 ? '★ [Natural] ' : (sc >= 75 ? '★ [Rekomendasi] ' : (sc > 0 ? '★ ' : ''));
+          opt.textContent = tag + v.name + ' (' + v.lang + ')';
           selectEl.appendChild(opt);
         });
 
-        if (!state.selectedVoiceURI) {
-          const preferred = sorted.find(v => v.lang.toLowerCase().startsWith('id')) || sorted[0];
+        const savedExists = state.selectedVoiceURI && sorted.some(v => v.voiceURI === state.selectedVoiceURI);
+        if (!savedExists) {
+          const preferred = sorted[0];
           if (preferred) state.selectedVoiceURI = preferred.voiceURI;
         }
         selectEl.value = state.selectedVoiceURI;
@@ -2303,15 +2449,18 @@ create policy "Public update sermon audio" on storage.objects for update using (
       function updateMediaSession(lesson, isPlaying) {
         if (!('mediaSession' in navigator) || !lesson) return;
         try {
-          const iconSrc = (document.getElementById('pwa-icon-preview') && document.getElementById('pwa-icon-preview').getAttribute('src')) || './icon-192.png';
+          const iconSrc = (document.getElementById('pwa-icon-preview') && document.getElementById('pwa-icon-preview').getAttribute('src')) || '';
+          const artworkList = iconSrc
+            ? [
+                { src: iconSrc, sizes: '192x192', type: 'image/png' },
+                { src: iconSrc, sizes: '512x512', type: 'image/png' }
+              ]
+            : [];
           navigator.mediaSession.metadata = new MediaMetadata({
             title: lesson.title || 'Suara Kairos',
             artist: lesson.speaker || 'Suara Kairos',
             album: lesson.scripture || 'Kairos Church',
-            artwork: [
-              { src: iconSrc, sizes: '192x192', type: 'image/png' },
-              { src: iconSrc, sizes: '512x512', type: 'image/png' }
-            ]
+            artwork: artworkList
           });
           navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
         } catch (e) {}
@@ -3801,6 +3950,7 @@ ${fullText.slice(0, 8000)}`;
         state.selectedCategory = 'Semua';
         saveState();
 
+        const shouldAutoGenPublish = Boolean(document.getElementById('input-auto-gen-publish') && document.getElementById('input-auto-gen-publish').checked);
         e.target.reset();
         uploadedSourceFileName = '';
         toggleModal('modal-add', false);
@@ -3808,11 +3958,17 @@ ${fullText.slice(0, 8000)}`;
         renderLibrary();
         renderActiveLesson();
         switchTab('reader');
-        showToast('Naskah baru berhasil ditambahkan!');
+        if (shouldAutoGenPublish && !(fileInput.files && fileInput.files[0])) {
+          showToast('Naskah tersimpan! Memulai pembuatan MP3 AI & kirim ke Cloud...');
+          setTimeout(() => generateAiAudioForActiveLesson({ autoPublish: true }), 120);
+        } else {
+          showToast('Naskah baru berhasil ditambahkan!');
+        }
       });
 
-      // Generate AI Audio & Download MP3 buttons
-      document.getElementById('btn-generate-ai-audio').addEventListener('click', generateAiAudioForActiveLesson);
+      // Generate AI Audio, One-Click Generate & Publish, and Download MP3 buttons
+      document.getElementById('btn-generate-ai-audio').addEventListener('click', () => generateAiAudioForActiveLesson({ autoPublish: false }));
+      document.getElementById('btn-generate-and-publish').addEventListener('click', () => generateAiAudioForActiveLesson({ autoPublish: true }));
 
       document.getElementById('btn-download-mp3').addEventListener('click', () => {
         const lesson = getActiveLesson();
